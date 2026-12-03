@@ -1,0 +1,809 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sakin Kedi İstasyonu</title>
+<meta name="theme-color" content="#150f1c">
+<meta name="description" content="Evde yalnız kalan kediler için biyoakustik sakinleştirme istasyonu">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png" type="image/png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="stylesheet" href="fonts.css">
+<script>
+window.NATIVE=!!(window.Capacitor&&window.Capacitor.isNativePlatform&&window.Capacitor.isNativePlatform());
+document.documentElement.classList.add(window.NATIVE?'native':'web');
+if(!window.NATIVE&&'serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost'))addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+</script>
+<style>
+/* VOICE: sakin, şefkatli, gece; az söz, büyük durum bilgisi
+   IDEA: karanlık odada yanan gece lambası — evde bırakılan eski telefon
+   PICTURE: ilerleme halkası içinde uyuyan kedi, ses seviyesiyle nefes alan halkalar
+   COLOUR and TYPE: tek gece paleti (her iki temada), lavanta baskın, şeftali vurgu; kanal başına yumuşak renk; Outfit
+   LAYOUT: yapışkan üst menü, istasyon kartı, program kartları, mikser, rutin, dinleme, rapor */
+:root.native .webonly,:root.web .nativeonly{display:none!important}
+:root{color-scheme:dark;--bg:#150f1c;--solid:#211829;--panel:rgba(255,255,255,.045);--panel2:rgba(255,255,255,.065);--ink:#f7efe6;--mute:#b6a9ba;--acc:#ffc24a;--peach:#ff9f4a;--line:rgba(255,255,255,.1);--cat:#f59a3c;--catl:#ffd08a}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px;scroll-behavior:smooth}
+body{margin:0;background:radial-gradient(900px 520px at 12% -5%,rgba(255,159,74,.17),transparent 62%),radial-gradient(900px 640px at 92% 8%,rgba(150,90,200,.2),transparent 62%),var(--bg);background-attachment:fixed;color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Outfit,system-ui,sans-serif;font-weight:800;line-height:1.1;text-wrap:balance;margin:0 0 .35em}
+h2{font-size:24px}h3{font-size:17px}
+.wrap{max-width:1100px;margin:0 auto;padding:0 max(4vw,14px)}
+.card{background:var(--panel);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);box-shadow:inset 0 1px 0 rgba(255,255,255,.07),0 20px 50px rgba(0,0,0,.25);border:1px solid var(--line);border-radius:24px;padding:clamp(18px,3vw,30px);margin:18px 0}
+.muted{color:var(--mute)}.small{font-size:13px}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+button,select,input[type=number]{background-color:var(--solid)!important;}
+button,select,input[type=number]{font:inherit;font-size:16px;color:var(--ink);background:var(--panel2);border:1.5px solid var(--line);border-radius:12px;min-height:44px;padding:8px 14px}
+button{cursor:pointer;font-weight:700}button:hover:not(:disabled){border-color:var(--acc)}button:disabled{opacity:.5;cursor:default}
+:focus-visible{outline:3px solid var(--peach);outline-offset:2px}
+.hd{display:flex;justify-content:space-between;gap:12px;align-items:baseline;flex-wrap:wrap;margin-bottom:6px}
+.badge{display:inline-block;font-size:13px;font-weight:700;padding:2px 10px;border-radius:99px;background:var(--panel2);color:var(--mute);white-space:nowrap}
+.badge.on{background:var(--peach);color:#2a1609}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:44px;background:transparent;--c:var(--acc);--p:50%}
+input[type=range]::-webkit-slider-runnable-track{height:8px;border-radius:4px;background:linear-gradient(90deg,var(--c) var(--p),var(--line) var(--p))}
+input[type=range]::-moz-range-track{height:8px;border-radius:4px;background:linear-gradient(90deg,var(--c) var(--p),var(--line) var(--p))}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:22px;height:22px;border-radius:50%;background:var(--c);border:3px solid var(--bg);margin-top:-7px;box-shadow:0 0 0 1px var(--c)}
+input[type=range]::-moz-range-thumb{width:16px;height:16px;border-radius:50%;background:var(--c);border:3px solid var(--bg)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+
+<style>
+.top{position:sticky;top:0;z-index:20;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+.top .wrap{display:flex;align-items:center;gap:14px;min-height:60px}
+.logo{font-family:Outfit;font-weight:700;font-size:19px;white-space:nowrap;display:flex;gap:8px;align-items:center}
+.logo i{width:10px;height:10px;border-radius:50%;background:var(--line)}.logo i.live{background:var(--peach);box-shadow:0 0 10px var(--peach)}
+.nav{display:flex;gap:4px;flex:1;justify-content:center}
+.nav a{display:flex;align-items:center;gap:8px;color:var(--mute);text-decoration:none;font-weight:700;padding:8px 14px;border-radius:12px;min-height:44px}
+.nav a:hover{color:var(--ink)}
+.nav svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.nav a[aria-current=page]{color:var(--ink);background:var(--panel2)}.nav a[aria-current=page] svg{stroke:var(--peach)}
+#dimBtn{flex:none}
+.foot{margin:8px 0 28px;padding:0 6px;font-size:13px;color:var(--mute);max-width:80ch}.foot p{margin:6px 0}
+main section[data-v]{display:none}main section.show{display:block;animation:fi .35s ease}
+@keyframes fi{from{opacity:0;transform:translateY(8px)}}
+#toast{position:fixed;left:50%;bottom:24px;z-index:40;transform:translate(-50%,20px);opacity:0;pointer-events:none;background:var(--solid);border:1px solid var(--line);border-left:4px solid var(--tc,var(--acc));padding:12px 18px;border-radius:14px;box-shadow:0 10px 30px #0008;font-weight:600;transition:opacity .3s,transform .3s;max-width:min(92vw,420px)}
+#toast.on{opacity:1;transform:translate(-50%,0)}
+@media(max-width:760px){.top{backdrop-filter:none;background:var(--bg)}.top .wrap{justify-content:space-between}
+  .nav{position:fixed;left:0;right:0;bottom:0;z-index:30;background:var(--solid);backdrop-filter:blur(10px);border-top:1px solid var(--line);padding:6px 4px 8px;justify-content:space-around;gap:0}
+  .nav a{flex:1;flex-direction:column;gap:2px;font-size:12px;padding:6px 2px;justify-content:center}
+  body{padding-bottom:84px}#toast{bottom:92px}}
+</style>
+<header class="top"><div class="wrap">
+  <div class="logo"><i id="liveDot"></i><span id="logoT">Sakin Kedi</span></div>
+  <nav class="nav" aria-label="Bölümler">
+    <a href="#istasyon"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M10 8.5v7l6-3.5z"/></svg>İstasyon</a>
+    <a href="#mikser"><svg viewBox="0 0 24 24"><path d="M6 4v16M12 4v16M18 4v16"/><circle cx="6" cy="14" r="2"/><circle cx="12" cy="8" r="2"/><circle cx="18" cy="15" r="2"/></svg>Mikser</a>
+    <a href="#plan"><svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/></svg>Plan</a>
+    <a href="#dinleme"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>Dinleme</a>
+    <a href="#rapor"><svg viewBox="0 0 24 24"><path d="M5 20V10M12 20V4M19 20v-7"/></svg>Rapor</a>
+  </nav>
+  <button id="dimBtn" title="Ekranı karart, istasyon çalmaya devam eder">Ekranı karart</button>
+</div></header>
+
+<style>
+.appbar{display:flex;flex-wrap:wrap;gap:16px 20px;align-items:center;justify-content:space-between}
+.brand{display:flex;gap:14px;align-items:center}
+.brand .tile{width:52px;height:52px;border-radius:16px;display:grid;place-items:center;background:linear-gradient(160deg,rgba(255,194,74,.25),rgba(255,159,74,.08));border:1px solid rgba(255,194,74,.35);flex:none}
+.brand .tile svg{width:28px;height:28px;stroke:var(--acc);fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.brand h1{font-size:26px;margin:0;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.brand h1 .badge{background:rgba(255,194,74,.14);color:var(--acc);border:1px solid rgba(255,194,74,.35);font-family:Inter;font-size:12px}
+.brand p{margin:2px 0 0;font-size:14px;color:var(--mute)}
+.ctrls{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.chip{display:inline-flex;gap:8px;align-items:center;font-size:13px;font-weight:600;color:#8fe8b8;padding:0 14px;min-height:44px;border-radius:99px;background:rgba(111,227,165,.08);border:1px solid rgba(111,227,165,.28)}
+.chip i,.pill i{width:8px;height:8px;border-radius:50%;background:#6fe3a5;box-shadow:0 0 8px #6fe3a5;flex:none}
+.volp{display:flex;gap:10px;align-items:center;padding:0 16px;min-height:44px;border-radius:99px;background:var(--panel2);border:1px solid var(--line);width:230px}
+.volp svg{width:18px;height:18px;stroke:var(--mute);fill:none;stroke-width:2;flex:none}
+.volp span{color:var(--acc);font-weight:700;font-size:14px;font-variant-numeric:tabular-nums;min-width:2.6em;text-align:right}
+.play{min-height:48px;padding:0 22px;font-size:17px;font-family:Outfit;font-weight:700;border-radius:14px;background:linear-gradient(180deg,#ffd166,#ffb627);color:#2a1a05;border:0;box-shadow:0 8px 24px rgba(255,182,39,.28)}
+.play.stop{background:var(--panel2);color:var(--ink);border:1.5px solid rgba(255,194,74,.5);box-shadow:none}
+.play svg{width:18px;height:18px;vertical-align:-3px;margin-right:8px;fill:currentColor}
+.stage{position:relative;overflow:hidden;text-align:center;padding-block:clamp(28px,5vw,56px);background:radial-gradient(520px 360px at 50% 38%,rgba(255,170,70,.13),transparent 70%),radial-gradient(800px 400px at 50% 110%,rgba(120,70,180,.18),transparent 70%),var(--panel)}
+.ring{position:relative;width:min(100%,420px);aspect-ratio:1;margin:0 auto}.ring svg{position:absolute;inset:0;width:100%;height:100%}
+.breathe{transform-origin:130px 175px;animation:br 4.2s ease-in-out infinite}@keyframes br{50%{transform:scaleY(1.035)}}
+@keyframes fl{50%{transform:translateY(-12px);opacity:.25}}.fl{animation:fl 6s ease-in-out infinite;transform-box:fill-box}
+.pill{display:inline-flex;gap:10px;align-items:center;font:500 13px/1 "JetBrains Mono",ui-monospace,monospace;padding:9px 16px;border-radius:99px;background:rgba(0,0,0,.35);border:1px solid var(--line);margin-top:-8px}
+.pill:not(.on) i{background:var(--mute);box-shadow:none}
+.timer{font-family:Outfit;font-weight:600;font-size:clamp(48px,9vw,76px);line-height:1;font-variant-numeric:tabular-nums;letter-spacing:-.02em;margin:22px 0 6px}
+.kick{font-size:14px;color:var(--mute);font-weight:500}
+.phase{color:var(--peach);font-weight:600;min-height:1.5em;margin-top:6px}
+.eq{display:flex;gap:6px;align-items:flex-end;height:40px;width:min(100%,360px);margin:18px auto 0}.eq i{flex:1;height:4px;border-radius:5px 5px 2px 2px;transition:height .18s}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;width:min(100%,560px);margin:26px auto 0;text-align:left}
+.stats div{background:rgba(0,0,0,.22);border:1px solid var(--line);border-radius:16px;padding:12px 14px}
+.stats b{display:block;font-family:Outfit;font-weight:600;font-size:26px;line-height:1.2;font-variant-numeric:tabular-nums}
+.setup{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:18px;align-items:center}
+.tip{padding:12px 14px;border-radius:14px;background:rgba(255,159,74,.08);border:1px solid rgba(255,159,74,.3);font-size:14px}
+.cn{display:flex;flex-direction:column;gap:6px;font-size:14px;color:var(--mute)}.cn input{font:inherit;font-size:16px;color:var(--ink);background:var(--solid);border:1.5px solid var(--line);border-radius:12px;min-height:44px;padding:6px 12px}
+.vol{display:grid;grid-template-columns:auto minmax(0,1fr) 3.2em;gap:12px;align-items:center}
+.vol span:last-child{text-align:right;font-variant-numeric:tabular-nums}
+@media(max-width:760px){.appbar{flex-direction:column;align-items:stretch}.ctrls{display:grid;grid-template-columns:1fr 1fr}.ctrls .chip{grid-column:1/-1;justify-content:center}.volp{width:auto}.play{width:100%}.setup{grid-template-columns:1fr}}
+@media(max-width:420px){.ctrls{grid-template-columns:1fr}.stats b{font-size:20px}}
+</style>
+<main class="wrap">
+<section class="card" id="s-istasyon" data-v="istasyon">
+  <div class="appbar">
+    <div class="brand">
+      <div class="tile"><svg viewBox="0 0 24 24"><path d="M5 20c-1-4 0-9 2-12l1-4 3 3h2l3-3 1 4c2 3 3 8 2 12z"/><path d="M9.5 13.5q1 .8 2 0M12.5 13.5q1 .8 2 0"/></svg></div>
+      <div><h1><span id="brandT">Sakin Kedi</span><span class="badge">Evde yalnız</span></h1><p>Biyoakustik kedi sakinleştirme istasyonu</p></div>
+    </div>
+    <div class="ctrls">
+      <span class="chip"><i></i><span id="chipT">Kulak koruması aktif</span></span>
+      <label class="volp" title="Ses tavanı: limiter bu seviyeyi aşmaz"><svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16.5 8.5a5 5 0 0 1 0 7"/></svg><input type="range" id="maxVol" min="10" max="90" aria-label="Ses tavanı"><span id="maxVolV"></span></label>
+      <button class="play" id="playBtn">İstasyonu başlat</button>
+    </div>
+  </div>
+</section>
+<section class="card stage" id="s-sahne" data-v="istasyon">
+  <div class="ring">
+    <svg viewBox="0 0 260 260" aria-label="Uyuyan kedi ve rutin ilerleme halkası">
+      <defs>
+        <radialGradient id="glow"><stop offset="0" stop-color="#ffb347" stop-opacity=".3"/><stop offset="1" stop-color="#ffb347" stop-opacity="0"/></radialGradient>
+        <radialGradient id="furB" cx=".45" cy=".3" r=".8"><stop offset="0" stop-color="#ffbe6b"/><stop offset=".6" stop-color="#f3923a"/><stop offset="1" stop-color="#c8661c"/></radialGradient>
+        <radialGradient id="furH" cx=".4" cy=".3" r=".8"><stop offset="0" stop-color="#ffc47a"/><stop offset=".7" stop-color="#f3923a"/><stop offset="1" stop-color="#cf6d20"/></radialGradient>
+        <linearGradient id="cush" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4a3766"/><stop offset="1" stop-color="#231833"/></linearGradient>
+      </defs>
+      <circle cx="130" cy="130" r="128" fill="url(#glow)" id="glowC" opacity=".5"/>
+      <g id="rings" fill="none" stroke="var(--acc)"><circle cx="130" cy="140" r="62" stroke-width="1" opacity=".3"/><circle cx="130" cy="140" r="80" stroke-width=".8" opacity=".18"/></g>
+      <circle cx="130" cy="130" r="118" fill="none" stroke="rgba(255,255,255,.07)" stroke-width="3"/>
+      <circle id="prog" cx="130" cy="130" r="118" fill="none" stroke="var(--acc)" stroke-width="3" stroke-linecap="round" stroke-dasharray="741.4" stroke-dashoffset="741.4" transform="rotate(-90 130 130)" style="transition:stroke-dashoffset 1s linear"/>
+      <g fill="#ffc24a"><circle class="fl" cx="46" cy="78" r="2.2"/><circle class="fl" cx="214" cy="66" r="2" style="animation-delay:-2s;fill:#8fe3c0"/><circle class="fl" cx="226" cy="150" r="1.6" style="animation-delay:-4s"/><circle class="fl" cx="36" cy="168" r="1.6" style="animation-delay:-1s;fill:#ff9f4a"/><circle class="fl" cx="170" cy="40" r="1.5" style="animation-delay:-3s"/></g>
+      <ellipse cx="132" cy="196" rx="98" ry="19" fill="url(#cush)"/><ellipse cx="132" cy="190" rx="88" ry="12" fill="#3d2c55" stroke="rgba(255,255,255,.08)"/>
+      <ellipse cx="132" cy="190" rx="70" ry="6" fill="#000" opacity=".25"/>
+      <g transform="translate(130 150) scale(.72) translate(-170 -155)"><g class="breathe">
+        <path d="M262 176c22 8 18 30-6 32H120c-14 0-16-12-2-14h120c14 0 22-10 24-18z" fill="#d9772a"/>
+        <ellipse cx="172" cy="158" rx="98" ry="48" fill="url(#furB)"/>
+        <ellipse cx="180" cy="128" rx="64" ry="13" fill="#fff" opacity=".16"/>
+        <path d="M150 116q6 18 0 34M175 112q7 20 0 38M200 114q6 18 0 34M225 122q5 14 0 28" stroke="#b85c17" stroke-width="6" fill="none" stroke-linecap="round" opacity=".55"/>
+        <path d="M68 136 72 100 98 124zM104 120 128 96 134 132z" fill="#e8842f"/>
+        <path d="M75 128 77 110 90 122z" fill="#ffb3a7"/>
+        <circle cx="100" cy="158" r="40" fill="url(#furH)"/>
+        <path d="M94 124q4 8 0 14M106 122q4 8 0 14" stroke="#b85c17" stroke-width="4" fill="none" stroke-linecap="round" opacity=".6"/>
+        <ellipse cx="100" cy="177" rx="15" ry="9" fill="#ffe6c4"/>
+        <path d="M82 162q8 7 16 0M108 162q8 7 16 0" stroke="#5a2e10" stroke-width="3.5" fill="none" stroke-linecap="round"/>
+        <path d="M97 170l3 2 3-2" stroke="#b5574a" stroke-width="2" fill="none" stroke-linecap="round"/>
+      </g></g>
+      <g id="zz" font-family="Outfit" font-weight="600" fill="var(--acc)" opacity="0"><text x="102" y="88" font-size="20">z</text><text x="118" y="70" font-size="14">z</text></g>
+    </svg>
+  </div>
+  <div class="pill" id="pill"><i></i><span>Beklemede</span></div>
+  <div class="timer" id="timer">00:00</div>
+  <div class="kick" id="status">İstasyon kapalı</div>
+  <div class="phase" id="phase">Başlatınca ses 8 saniyede yavaşça açılır.</div>
+  <div class="eq" id="eq" title="Şu an çalan karışım"></div>
+  <div class="row" style="justify-content:center;margin-top:18px"><button id="sesBtn">20 dk sakinleştirme seansı</button><button id="muteBtn" class="mute" hidden>Hemen sustur</button></div>
+  <div class="stats">
+    <div><span class="muted small">Bugün miyavlama</span><b id="stM">0</b></div>
+    <div><span class="muted small">Ani dış ses</span><b id="stA">0</b></div>
+    <div><span class="muted small">Çalma süresi</span><b id="stP">0 dk</b></div>
+  </div>
+</section>
+
+
+<style>
+.apk{display:inline-flex;gap:6px;align-items:center;font-size:13px;font-weight:600;color:#d7b8ff;padding:5px 12px;border-radius:99px;background:rgba(170,120,255,.12);border:1px solid rgba(170,120,255,.3);margin-bottom:12px}.apk svg{width:14px;height:14px;fill:#d7b8ff}
+.apt{font-size:clamp(28px,4vw,40px);font-weight:600;letter-spacing:-.01em}
+.pgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px;margin-top:12px}
+.pc{text-align:left;display:flex;flex-direction:column;gap:8px;padding:16px;border-radius:18px;background:var(--panel2);min-height:132px;font-weight:400}
+.pc.on{border-color:var(--peach);box-shadow:inset 0 0 0 1px var(--peach)}
+.pc h3{margin:0;display:flex;justify-content:space-between;gap:8px;align-items:center}
+.pc p{margin:0;font-size:14px;color:var(--mute);flex:1}
+.mixbar{display:flex;height:8px;border-radius:4px;overflow:hidden;background:var(--line)}
+</style>
+<section class="card" id="s-programlar" data-v="istasyon">
+  <span class="apk"><svg viewBox="0 0 24 24"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/></svg>Aktif program</span>
+  <h2 class="apt" id="apT">Ayrılık sakinleştirme</h2><p class="muted" id="apD" style="margin:0 0 6px;max-width:60ch"></p>
+  <div class="muted small" style="margin-top:14px">Program değiştir · tek dokunuş, birkaç saniyede yumuşak geçiş</div>
+  <div class="pgrid" id="presets"></div>
+</section>
+
+<style>
+.chs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,440px),1fr));gap:10px;margin-top:12px}
+.ch{display:grid;grid-template-columns:46px minmax(0,1fr) 3.4em;gap:4px 14px;align-items:center;padding:12px 16px;border-radius:18px;background:var(--panel2);border:1px solid var(--line)}
+.ico{width:46px;height:46px;border-radius:14px;display:grid;place-items:center;background:color-mix(in srgb,var(--c) 18%,transparent);grid-row:span 2}
+.ico svg{width:24px;height:24px;stroke:var(--c);fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.ch b{font-family:Outfit;font-size:17px}.ch .d{font-size:13px;color:var(--mute);grid-column:2/4;margin-top:-10px}
+.ch .v{text-align:right;font-weight:800;color:var(--c);font-variant-numeric:tabular-nums}
+.ch .nm{display:flex;flex-direction:column}
+</style>
+<style>
+.fact{border-left:4px solid var(--fc,var(--acc))}
+.fhd{display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:10px}
+.fchip{display:inline-flex;gap:6px;align-items:center;font-size:13px;font-weight:600;color:var(--fc);padding:5px 12px;border-radius:99px;background:color-mix(in srgb,var(--fc) 12%,transparent);border:1px solid color-mix(in srgb,var(--fc) 35%,transparent)}
+.fchip svg{width:15px;height:15px;stroke:var(--fc);fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.ft{font-size:21px;font-weight:600;margin:0 0 6px}.fb{margin:0;color:#e6dce0;max-width:72ch}
+.ffoot{display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap;margin-top:14px}
+.fsrc{font-size:13px;color:var(--mute);text-decoration:underline;text-underline-offset:3px}.fsrc:hover{color:var(--ink)}
+.fall{margin-top:16px;border-top:1px solid var(--line);padding-top:8px}.fall h4{font-family:Outfit;font-weight:600;margin:14px 0 6px}
+.fall details{border-bottom:1px solid var(--line);padding:8px 0}.fall summary{cursor:pointer;font-weight:600;min-height:32px;display:flex;align-items:center}.fall p{margin:6px 0;color:#e6dce0;font-size:15px}
+</style>
+<style>
+.q{margin:16px 0 0}.q h4{font-family:Outfit;font-weight:600;font-size:16px;margin:0 0 8px}
+.opts{display:flex;flex-wrap:wrap;gap:8px}.opts button{font-weight:500;font-size:15px}
+.opts button.on{background:var(--acc);color:#2a1a05;border-color:var(--acc);font-weight:700}
+.rec{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 16px;align-items:center;padding:14px 16px;border-radius:16px;background:var(--panel2);border:1px solid var(--line);margin-top:8px}
+.rec p{margin:4px 0 0;color:#e6dce0;font-size:15px}.rec.warn{border-color:rgba(255,159,74,.5);background:rgba(255,159,74,.08)}
+.mute{border-color:rgba(255,120,120,.5);color:#ffb0b0}
+@media(max-width:560px){.rec{grid-template-columns:1fr}}
+</style>
+<section class="card" id="s-profil" data-v="istasyon">
+  <div class="hd"><h2>Kedi profili</h2><span class="row" style="gap:10px"><span class="badge" id="profN">0/6</span><button id="profEdit" hidden>Cevapları düzenle</button></span></div>
+  <p class="muted" style="margin:0">6 kısa soruya göre ses ayarlarını, zamanlamayı ve bakım önerilerini kedinize göre öneririm. Cevaplar sadece bu cihazda kalır.</p>
+  <div id="profQ"></div>
+  <div id="recs" hidden></div>
+</section>
+
+<section class="card fact" data-v="istasyon" aria-label="Kedi rehberi"></section>
+
+<section class="card" id="s-kurulum" data-v="istasyon">
+  <h2 style="font-size:20px">Kurulum</h2>
+  <div class="setup">
+    <div class="tip"><b>Yerleşim:</b> Cihazı yatağın içine değil, 1,5–2 m uzağa, devrilmeyeceği bir rafa koyun. Şarjda bırakın, Rahatsız Etmeyin modunu açın, çıkarken "Ekranı karart"a basın. Limiter ses tavanını aşmaz, 40 Hz altı ve 9 kHz üstü kesilir.</div>
+    <label class="cn">Kedinizin adı <input type="text" id="catName" maxlength="20" placeholder="ör. Tuffy" autocomplete="off"></label>
+  </div>
+</section>
+
+<section class="card" id="s-mikser" data-v="mikser">
+  <div class="hd"><h2>Biyoakustik mikser</h2><span class="badge">6 kanal</span></div>
+  <p class="muted" style="margin:0">Kedinizin karakterine göre ayarlayın. Tüm değişiklikler yumuşak geçişle uygulanır.</p>
+  <div class="chs" id="mix"></div>
+  <div class="row" style="margin-top:14px"><button id="saveMine">Bu karışımı "Benim karışımım" olarak kaydet</button><span class="muted small" id="saveMsg"></span></div>
+</section>
+
+<style>
+.durs button.on{border-color:var(--peach);color:var(--peach)}
+.steps{list-style:none;padding:0;margin:14px 0;display:grid;gap:10px}
+.steps li{position:relative;overflow:hidden;display:grid;grid-template-columns:36px minmax(0,1fr) 7.5em auto 44px;gap:10px;align-items:center;padding:10px 12px;border-radius:16px;background:var(--panel2);border:1px solid var(--line)}
+.steps li.cur{border-color:var(--peach)}
+.steps li::after{content:"";position:absolute;left:0;bottom:0;height:3px;width:var(--w,0%);background:var(--peach);transition:width 1s linear}
+.steps .n{width:32px;height:32px;border-radius:50%;display:grid;place-items:center;font-family:Outfit;font-weight:700;background:var(--line)}
+.steps li.cur .n{background:var(--peach);color:#2a1609}
+.steps select{width:100%}.steps .min{display:flex;gap:6px;align-items:center;font-size:14px}.steps .min input{width:100%}
+.del{padding:0;width:44px;font-size:20px;line-height:1}
+.tog{display:flex;gap:10px;align-items:center;cursor:pointer;min-height:44px}
+.tog input{position:absolute;opacity:0;pointer-events:none}
+.tog .sw{width:46px;height:26px;border-radius:13px;background:var(--line);position:relative;flex:none;transition:background .2s}
+.tog .sw::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:var(--ink);transition:transform .2s}
+.tog input:checked+.sw{background:var(--acc)}.tog input:checked+.sw::after{transform:translateX(20px)}
+.tog input:focus-visible+.sw{outline:3px solid var(--peach);outline-offset:2px}
+@media(max-width:600px){.steps li{grid-template-columns:36px minmax(0,1fr) 44px}.steps .min{grid-column:2}.steps .st{grid-column:3;grid-row:2;justify-self:end}.steps .del{grid-column:3;grid-row:1}}
+</style>
+<section class="card fact" data-v="mikser" aria-label="Kedi rehberi"></section>
+
+<section class="card" id="s-rutin" data-v="plan">
+  <div class="hd"><h2>Evde yalnız rutini</h2><span class="muted small" id="tlInfo"></span></div>
+  <p class="muted" style="margin:0 0 12px">Evden çıkarken başlatın. Fazlar arası geçiş yaklaşık 3 dakikada, fark edilmeden olur.</p>
+  <div class="row durs" id="durs"></div>
+  <ol class="steps" id="steps"></ol>
+  <div class="row">
+    <button class="play" id="runRoutine" style="width:auto;padding:0 26px;margin:0">Rutini başlat</button>
+    <button id="addStep">Faz ekle</button>
+    <label class="tog small"><input type="checkbox" id="fast"><span class="sw"></span>Test modu: 1 dakika = 1 saniye</label>
+  </div>
+</section>
+
+<style>
+.week{display:grid;gap:6px;margin:6px 0 4px}
+.wk{display:grid;grid-template-columns:3em minmax(0,1fr);gap:10px;align-items:center;font-size:14px;font-weight:700;color:var(--mute)}
+.wk.today{color:var(--peach)}
+.trk{position:relative;height:26px;border-radius:8px;background:var(--panel2);background-image:repeating-linear-gradient(90deg,transparent 0 calc(25% - 1px),var(--line) calc(25% - 1px) 25%)}
+.trk i{position:absolute;top:3px;bottom:3px;border-radius:6px}.trk i.open{opacity:.45}
+.trk u{position:absolute;top:-3px;bottom:-3px;width:2px;background:var(--ink)}
+.hrs2{display:grid;grid-template-columns:3em minmax(0,1fr);gap:10px}.hrs2 div{display:flex;justify-content:space-between;font-size:13px;color:var(--mute)}
+.zl{list-style:none;padding:0;margin:16px 0;display:grid;gap:10px}
+.zl li{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:12px;border-radius:16px;background:var(--panel2);border:1px solid var(--line);border-left:5px solid var(--zc)}
+.dys{display:flex;flex-wrap:wrap;gap:4px;flex-basis:100%}
+.dys button{min-width:44px;padding:6px 8px;font-size:14px;background:var(--panel)}
+.dys button.on{background:var(--acc);color:#17122e;border-color:var(--acc)}
+.zl input[type=time]{font:inherit;font-size:16px;color:var(--ink);background:var(--panel);border:1.5px solid var(--line);border-radius:12px;min-height:44px;padding:6px 10px;color-scheme:dark}
+.zl select{flex:1;min-width:11em}
+.zl .lbl{font-size:13px;color:var(--mute)}
+.arm.on{background:var(--peach);color:#2a1609}
+</style>
+<section class="card" id="s-zamanlama" data-v="plan">
+  <div class="hd"><h2>Haftalık zamanlama</h2><span class="badge" id="zBadge">kapalı</span></div>
+  <p class="muted" style="margin:0 0 12px">Seçtiğiniz gün ve saatlerde program kendiliğinden başlar, bitiş saatinde yavaşça kapanır. Bitiş saati başlangıçtan önceyse ertesi sabah biter (ör. 22:00–07:00). <span class="webonly">Sayfa cihazda açık kalmalı. Tarayıcı kuralı gereği etkinleştirmek için bir kez dokunmanız gerekir.</span><span class="nativeonly">Uygulama açık kaldığı sürece zamanlama kendiliğinden çalışır, uygulamayı yeniden açtığınızda da otomatik etkinleşir.</span></p>
+  <div class="week" id="week"></div>
+  <div class="hrs2"><span></span><div><span>00</span><span>06</span><span>12</span><span>18</span><span>24</span></div></div>
+  <ul class="zl" id="zl"></ul>
+  <div class="row">
+    <button class="play arm" id="armBtn" style="width:auto;padding:0 26px;margin:0">Zamanlamayı etkinleştir</button>
+    <button id="addZ">Zamanlama ekle</button>
+  </div>
+  <div class="muted small" id="zNext" style="margin-top:10px"></div>
+</section>
+
+<section class="card fact" data-v="plan" aria-label="Kedi rehberi"></section>
+
+<style>
+.meter{height:12px;border-radius:6px;background:var(--line);overflow:hidden;position:relative;margin:14px 0 4px}
+.meter i{position:absolute;inset:0 auto 0 0;background:linear-gradient(90deg,#8fe3c0,var(--acc),var(--peach));width:0;transition:width .1s}
+.meter u{position:absolute;top:0;bottom:0;width:2px;background:var(--ink)}
+.kv{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:14px 0}
+.kv div{background:var(--panel2);border-radius:14px;padding:10px 12px}.kv b{display:block;font-family:Outfit;font-size:20px}
+@media(max-width:520px){.kv{grid-template-columns:1fr 1fr}}
+</style>
+<section class="card" id="s-dinleme" data-v="dinleme">
+  <div class="hd"><h2>Ortam gürültü kalkanı</h2><span class="badge" id="micBadge">kapalı</span></div>
+  <p class="muted" style="margin:0 0 12px">Mikrofon evin sessizlik seviyesini öğrenir. 10 saniyeden uzun süren gürültüde (matkap, tadilat) maskeleme sesi yavaşça yükselir. Ani sesler ve olası miyavlamalar sadece kaydedilir, anında ses patlatılmaz. Ses kaydı tutulmaz.</p>
+  <div class="row"><button id="micBtn">Mikrofonla ortamı dinle</button><button id="testBtn">Gürültü testi yap</button></div>
+  <div class="muted small" id="micMsg" style="margin-top:8px"></div>
+  <div class="meter" aria-hidden="true"><i id="mBar"></i><u id="mThr"></u></div>
+  <div class="muted small">Çubuk: sessizlik tabanının üstündeki ses. Beyaz çizgi: ani ses eşiği.</div>
+  <div class="kv">
+    <div><span class="muted small">Taban üstü</span><b id="kDiff">—</b></div>
+    <div><span class="muted small">Maskeleme artışı</span><b id="kBoost">yok</b></div>
+    <div><span class="muted small">Durum</span><b id="kState">kapalı</b></div>
+  </div>
+  <div class="vol"><label for="sens">Hassasiyet</label><input type="range" id="sens" min="0" max="100"><span id="sensV"></span></div>
+  <div class="vol"><label for="boostMax">En fazla artış</label><input type="range" id="boostMax" min="0" max="100"><span id="boostMaxV"></span></div>
+  <p class="muted small" style="margin-bottom:0">Miyavlama tespiti bu prototipte basit bir frekans kuralıdır (400–1500 Hz baskın, 0,3–2,5 sn). <span class="webonly">Tarayıcıda mikrofon yalnızca https üzerinden açılan sayfalarda çalışır.</span></p>
+</section>
+
+<section class="card fact" data-v="dinleme" aria-label="Kedi rehberi"></section>
+
+<style>
+.strip{position:relative;height:56px;border-radius:12px;background:var(--panel2);border:1px solid var(--line);margin:10px 0 2px}
+.strip i{position:absolute;top:10px;bottom:10px;width:3px;border-radius:2px;margin-left:-1px}
+.hrs{display:flex;justify-content:space-between;font-size:13px;color:var(--mute)}
+.bars{display:grid;gap:8px;margin:10px 0 18px}
+.bars .r{display:grid;grid-template-columns:minmax(0,11em) minmax(0,1fr) 5.5em;gap:10px;align-items:center}
+.bars .t{height:12px;border-radius:6px;background:var(--line);overflow:hidden}.bars .t i{display:block;height:100%;background:var(--peach);border-radius:6px}
+@media(max-width:520px){.bars .r{grid-template-columns:minmax(0,1fr) 5em;row-gap:4px}.bars .t{grid-column:1/-1;grid-row:2}}
+.bars .r span:last-child{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.ev{list-style:none;padding:0;margin:0;max-height:280px;overflow:auto;background:var(--panel2);border-radius:14px;padding:4px 14px}
+.ev li{display:grid;grid-template-columns:3.4em 10px minmax(0,1fr);gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line);font-size:14px}.ev li:last-child{border:0}
+.w7{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px;height:170px;margin:10px 0 18px}
+.w7 div{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:4px;font-size:13px;color:var(--mute);text-align:center}
+.w7 i{width:70%;max-width:44px;background:var(--peach);border-radius:6px 6px 2px 2px;min-height:3px}.w7 div.td i{box-shadow:0 0 0 2px var(--ink)}
+.w7 b{color:var(--ink);font-size:15px;font-variant-numeric:tabular-nums}
+.dot{width:10px;height:10px;border-radius:50%}
+.legend{display:flex;flex-wrap:wrap;gap:14px;font-size:13px;color:var(--mute)}.legend span{display:flex;gap:6px;align-items:center}
+</style>
+<section class="card" id="s-rapor" data-v="rapor">
+  <div class="hd"><h2>Bugünün raporu</h2><div class="legend" id="legend"></div></div>
+  <div class="strip" id="strip"></div>
+  <div class="hrs"><span>00</span><span>06</span><span>12</span><span>18</span><span>24</span></div>
+  <h3 style="margin-top:20px">Programa göre miyavlama</h3>
+  <p class="muted small" style="margin:0">Hangi karışım çalarken saat başına kaç miyavlama oldu. En az olan en üstte.</p>
+  <div class="bars" id="bars"></div>
+  <h3>Son 7 gün</h3>
+  <p class="muted small" style="margin:0">Günlük olası miyavlama sayısı ve çalma süresi.</p>
+  <div class="w7" id="w7"></div>
+  <h3>Olay kaydı</h3>
+  <ul class="ev" id="evList"></ul>
+  <div class="row" style="margin-top:14px">
+    <button id="copyRep">Raporu kopyala</button><button id="demo">Örnek gün verisi ekle</button><button id="clear">Kayıtları sil</button>
+    <span class="muted small" id="repMsg"></span>
+  </div>
+  <p class="muted small" style="margin-bottom:0">"Örnek gün verisi" yalnızca ekranı denemek içindir, olaylar "örnek" etiketiyle kaydedilir.</p>
+</section>
+<section class="card fact" data-v="rapor" aria-label="Kedi rehberi"></section>
+<footer class="foot">
+  <p><b>Önemli:</b> Sakin Kedi bir veteriner ürünü ya da tedavi değildir; stres azaltmaya yardımcı bir ortam sesidir. Kediniz yemek yemiyor, saklanmaktan çıkmıyor, kum kabı dışına yapıyor ya da davranışı aniden değişiyorsa önce veterinerinize danışın.</p>
+  <p><b>Gizlilik:</b> Profil, ayarlar ve olay kayıtları sadece bu cihazın tarayıcısında saklanır. Mikrofon sesi kaydedilmez ve hiçbir yere gönderilmez; yalnızca olayın zamanı tutulur. Kayıtları Rapor sekmesinden silebilirsiniz.</p>
+</footer>
+</main>
+
+<style>
+#dim{position:fixed;inset:0;z-index:50;background:#000;display:none;cursor:pointer}
+#dim.on{display:block}
+#dim .c{position:absolute;color:#4a4470;text-align:center;transition:top 2s,left 2s;transform:translate(-50%,-50%)}
+#dim .c b{display:block;font-family:Outfit;font-size:44px;font-weight:800;font-variant-numeric:tabular-nums}
+</style>
+<div id="toast" role="status" aria-live="polite"></div>
+<div id="dim" role="button" aria-label="Karartmayı kapat"><div class="c" id="dimC" style="top:50%;left:50%"><b id="dimT">00:00</b><span id="dimS">Çalıyor</span><br><span class="small">Açmak için dokunun</span></div></div>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const PRE={
+  ayrilik:{n:'Ayrılık sakinleştirme',d:'Evden çıktıktan sonraki ilk dakikalar için yoğun mırlama ve kalp atışı.',mix:{purr:70,heart:45,rain:20,wind:0,pink:10,harp:0}},
+  uyku:{n:'Uyku',d:'Yağmur ve yavaş arp notaları. Uyku döngüsüne geçiş için.',mix:{purr:15,heart:0,rain:45,wind:15,pink:0,harp:35}},
+  gurultu:{n:'Gürültülü gün',d:'Tadilat veya trafik olan günler için güçlü maskeleme.',mix:{purr:20,heart:0,rain:40,wind:10,pink:55,harp:10}},
+  hafif:{n:'Hafif arka plan',d:'Uzun saatler boyunca düşük, dengeli bir ses yatağı.',mix:{purr:10,heart:0,rain:25,wind:10,pink:15,harp:15}}
+};
+const IC={
+  purr:'<path d="M3 12c2-4 4 4 6 0s4 4 6 0 4 4 6 0"/>',
+  heart:'<path d="M12 20s-7-4.5-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.5-7 10-7 10z"/>',
+  rain:'<path d="M7 15a4 4 0 1 1 1-7.9A5 5 0 0 1 18 9a3 3 0 0 1 0 6z"/><path d="M9 18l-1 2M13 18l-1 2M17 18l-1 2"/>',
+  wind:'<path d="M3 9h11a3 3 0 1 0-3-3M3 15h15a3 3 0 1 1-3 3M3 12h8"/>',
+  pink:'<path d="M4 10v4M8 7v10M12 9v6M16 5v14M20 10v4"/>',
+  harp:'<path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/>'
+};
+const CH=[
+  {k:'purr',n:'Kedi mırlaması',d:'~26 Hz titreşim ritmi, yavaş nefes döngüsü',norm:1.7,c:'#ffb38a'},
+  {k:'heart',n:'Kalp atışı',d:'Dakikada 66 yumuşak vuruş',norm:1.3,c:'#ff8fab'},
+  {k:'rain',n:'Hafif yağmur',d:'Süzülmüş, damla patlaması yok',norm:.9,c:'#7fc8ff'},
+  {k:'wind',n:'Rüzgâr ve orman',d:'Çok yavaş dalgalanan uğultu',norm:1.5,c:'#8fe3c0'},
+  {k:'pink',n:'Pembe gürültü',d:'Dış sesi maskeler, beyaz gürültüden yumuşak',norm:.35,c:'#cfc8ea'},
+  {k:'harp',n:'Yumuşak arp',d:'Pentatonik, yavaş girişli notalar',norm:.5,c:'#b9a6ff'}
+];
+const TY={miyav:{n:'Olası miyavlama',c:'var(--peach)'},ani:{n:'Ani dış ses',c:'#7fc8ff'},uzun:{n:'Uzun gürültü, maskeleme arttı',c:'var(--acc)'},prog:{n:'Program değişti',c:'var(--line)'},bas:{n:'İstasyon açıldı',c:'#8fe3c0'},son:{n:'İstasyon kapandı',c:'var(--mute)'}};
+const load=(k,d)=>{try{const v=JSON.parse(localStorage.getItem(k));return v??d}catch(e){return d}};
+const save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+const S=Object.assign({mix:{...PRE.ayrilik.mix},cur:'ayrilik',maxVol:45,sens:50,boostMax:50,routine:[{p:'ayrilik',m:30},{p:'uyku',m:120},{p:'hafif',m:240}],mine:null,stopAtEnd:false,dur:0},load('sk_set',{}));
+let LOG=load('sk_log',[]);
+const persist=()=>save('sk_set',S);
+const allPresets=()=>{const o={...PRE};if(S.mine)o.mine={n:'Benim karışımım',d:'Mikserde kaydettiğiniz kendi ayarınız.',mix:S.mine};return o};
+const presetName=k=>k==='ozel'?'Özel ayar':(allPresets()[k]?.n||k);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fill=el=>el.style.setProperty('--p',((el.value-el.min)/(el.max-el.min)*100)+'%');
+
+/* ---------- Android: ön plan hizmeti ---------- */
+const FG=window.NATIVE?window.Capacitor.Plugins.ForegroundService:null;
+let fgOn=false,fgTxt='',fgBusy=false,fgPrep=false;
+async function fgSync(){if(!FG||fgBusy)return;const want=playing||Z.live;
+  const txt=playing?'Çalıyor · '+presetName(S.cur):'Zamanlama bekleniyor'+(nextEv()?' · '+nextEv().txt:'');
+  const opt={id:7,title:S.cat?'Sakin Kedi · '+S.cat:'Sakin Kedi',body:txt,smallIcon:'ic_stat_cat',notificationChannelId:'istasyon',silent:true};
+  fgBusy=true;
+  try{
+    if(want&&!fgOn){if(!fgPrep){fgPrep=true;try{await FG.requestPermissions()}catch(e){}try{await FG.createNotificationChannel({id:'istasyon',name:'İstasyon',description:'Sakin Kedi çalışırken gösterilir',importance:2})}catch(e){}}
+      await FG.startForegroundService(opt);fgOn=true;fgTxt=txt}
+    else if(want&&txt!==fgTxt){await FG.updateForegroundService(opt);fgTxt=txt}
+    else if(!want&&fgOn){await FG.stopForegroundService();fgOn=false;fgTxt=''}
+  }catch(e){console.warn('fg',e)}finally{fgBusy=false}}
+setInterval(fgSync,2000);
+
+/* ---------- ses motoru ---------- */
+let ctx=null,A={},wake=null,playing=false,playStart=0;
+function noise(kind){const n=ctx.sampleRate*4,b=ctx.createBuffer(1,n,ctx.sampleRate),d=b.getChannelData(0);let l=0,b0=0,b1=0,b2=0,b3=0,b4=0,b5=0,b6=0;
+  for(let i=0;i<n;i++){const w=Math.random()*2-1;
+    if(kind==='brown'){l=(l+.02*w)/1.02;d[i]=l*3.5}
+    else{b0=.99886*b0+w*.0555179;b1=.99332*b1+w*.0750759;b2=.969*b2+w*.153852;b3=.8665*b3+w*.3104856;b4=.55*b4+w*.5329522;b5=-.7616*b5-w*.016898;d[i]=(b0+b1+b2+b3+b4+b5+b6+w*.5362)*.11;b6=w*.115926}}
+  return b}
+function src(buf){const s=ctx.createBufferSource();s.buffer=buf;s.loop=true;s.start(ctx.currentTime+Math.random());return s}
+function filt(type,f,q){const x=ctx.createBiquadFilter();x.type=type;x.frequency.value=f;if(q)x.Q.value=q;return x}
+function gain(v){const g=ctx.createGain();g.gain.value=v;return g}
+function lfo(f,depth,param){const o=ctx.createOscillator();o.frequency.value=f;const g=gain(depth);o.connect(g).connect(param);o.start()}
+function build(){
+  ctx=new (window.AudioContext||window.webkitAudioContext)();
+  const pink=noise('pink'),brown=noise('brown');
+  A.bus=gain(1);A.boost=gain(1);A.master=gain(0);A.an=ctx.createAnalyser();A.an.fftSize=1024;
+  const comp=ctx.createDynamicsCompressor();comp.threshold.value=-24;comp.knee.value=12;comp.ratio.value=14;comp.attack.value=.005;comp.release.value=.4;
+  A.bus.connect(A.boost).connect(filt('highpass',40)).connect(filt('lowpass',9000)).connect(comp).connect(A.master).connect(A.an).connect(ctx.destination);
+  A.ch={};CH.forEach(c=>{A.ch[c.k]=gain(0);A.ch[c.k].connect(A.bus)});
+  const g1=gain(.5),g2=gain(.65);src(brown).connect(filt('lowpass',350)).connect(g1).connect(g2).connect(A.ch.purr);lfo(26,.5,g1.gain);lfo(.3,.35,g2.gain);
+  const gr=gain(.8);src(pink).connect(filt('highpass',700)).connect(filt('lowpass',5000)).connect(gr).connect(A.ch.rain);lfo(.07,.2,gr.gain);
+  const bp=filt('bandpass',260,.9);src(brown).connect(bp).connect(A.ch.wind);lfo(.05,160,bp.frequency);
+  src(pink).connect(filt('lowpass',3500)).connect(A.ch.pink);
+  A.harpIn=gain(1);const dl=ctx.createDelay(1);dl.delayTime.value=.37;const fb=gain(.32),wet=gain(.35);
+  A.harpIn.connect(A.ch.harp);A.harpIn.connect(dl);dl.connect(fb).connect(dl);dl.connect(wet).connect(A.ch.harp);
+  A.nextBeat=ctx.currentTime+.5;A.nextNote=ctx.currentTime+1;
+  setInterval(schedule,100);
+}
+function thump(t,a){[[62,1],[124,.45]].forEach(([f,m])=>{const o=ctx.createOscillator(),g=gain(0);o.frequency.value=f;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(a*m,t+.035);g.gain.exponentialRampToValueAtTime(.001,t+.26);o.connect(g).connect(A.ch.heart);o.start(t);o.stop(t+.3)})}
+const SCALE=[392,440,523.25,587.33,659.25,784,880,1046.5];
+function pluck(t,f){[['triangle',f,.5],['sine',f*2,.12]].forEach(([ty,fr,a])=>{const o=ctx.createOscillator(),g=gain(0);o.type=ty;o.frequency.value=fr;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(a,t+.05);g.gain.exponentialRampToValueAtTime(.001,t+3.2);o.connect(g).connect(A.harpIn);o.start(t);o.stop(t+3.3)})}
+function schedule(){if(!ctx||ctx.state!=='running')return;const h=ctx.currentTime+.4;
+  if(S.mix.heart>0)while(A.nextBeat<h){thump(A.nextBeat,.9);thump(A.nextBeat+.28,.55);A.nextBeat+=60/66}else A.nextBeat=h;
+  if(S.mix.harp>0)while(A.nextNote<h){pluck(A.nextNote,SCALE[Math.floor(Math.random()*SCALE.length)]);A.nextNote+=1.8+Math.random()*2.8}else A.nextNote=h}
+function setLevel(k,tc){if(!ctx)return;const c=CH.find(x=>x.k===k),v=S.mix[k]/100;A.ch[k].gain.setTargetAtTime(v*v*c.norm,ctx.currentTime,tc)}
+const setAll=tc=>CH.forEach(c=>setLevel(c.k,tc));
+const setMaster=tc=>{if(ctx)A.master.gain.setTargetAtTime(S.maxVol/100,ctx.currentTime,tc)};
+
+/* ---------- başlat / durdur ---------- */
+// Ses izni beklerken takılmamak için en fazla 1,5 sn bekle.
+const resumeCtx=()=>Promise.race([ctx.resume().catch(()=>{}),new Promise(r=>setTimeout(r,1500))]);
+async function start(){
+  if(!ctx)build();
+  await resumeCtx();A.master.gain.cancelScheduledValues(ctx.currentTime);A.master.gain.setValueAtTime(0,ctx.currentTime);
+  setAll(.01);setMaster(2.7);
+  try{wake=await navigator.wakeLock?.request('screen')}catch(e){}
+  if(!playing){playing=true;playStart=Date.now();log('bas',presetName(S.cur))}
+  paint();fgSync();
+}
+function stop(msg,fast){if(!ctx||!playing)return;A.master.gain.setTargetAtTime(0,ctx.currentTime,fast?.12:.8);setTimeout(()=>{if(!playing&&!Z.live)ctx.suspend()},3500);
+  try{wake?.release()}catch(e){}playing=false;R.on=false;Z.cur='';log('son',msg||'elle');endSession();renderRoutine();paint(msg);setTimeout(fgSync,100)}
+$('#playBtn').onclick=()=>playing?stop():start();
+const mv=$('#maxVol');mv.value=S.maxVol;fill(mv);$('#maxVolV').textContent='%'+S.maxVol;
+mv.oninput=()=>{S.maxVol=+mv.value;fill(mv);$('#maxVolV').textContent='%'+S.maxVol;setMaster(.3);persist();paint()};
+
+/* ---------- üst durum ---------- */
+const two=n=>String(n).padStart(2,'0');
+const clock=ms=>{const s=Math.max(0,Math.round(ms/1000)),h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=s%60;return(h?h+':'+two(m):two(m))+':'+two(x)};
+const fmt=ms=>{const s=Math.max(0,Math.round(ms/1000)),h=Math.floor(s/3600),m=Math.floor(s%3600/60);return h?h+' sa '+m+' dk':m?m+' dk':s+' sn'};
+function totalLeft(){let ms=Math.max(0,R.end-Date.now());for(let i=R.i+1;i<S.routine.length;i++)ms+=S.routine[i].m*unit();return ms}
+function paint(msg){
+  $('#muteBtn').hidden=!playing;$('#sesBtn').hidden=!!(Q.bak&&playing);const b=$('#playBtn');b.innerHTML=playing?'<svg viewBox="0 0 24 24"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>Durdur':'<svg viewBox="0 0 24 24"><path d="M7 4.5v15l13-7.5z"/></svg>İstasyonu başlat';
+  $('#pill').classList.toggle('on',playing);$('#pill span').textContent=playing?'Çalıyor · '+CH.filter(c=>S.mix[c.k]>0).sort((x,y)=>S.mix[y.k]-S.mix[x.k]).slice(0,2).map(c=>({purr:'Mırlama',heart:'Kalp',rain:'Yağmur',wind:'Rüzgâr',pink:'Gürültü',harp:'Arp'})[c.k]+' %'+S.mix[c.k]).join(' + '):'Beklemede';
+  $('#chipT').textContent='Kulak koruması aktif · bas filtreli';
+  {const ap=allPresets()[S.cur];$('#apT').textContent=presetName(S.cur);$('#apD').textContent=ap?ap.d:'Mikserde elle ayarlanmış karışım.'}b.classList.toggle('stop',playing);
+  $('#liveDot').classList.toggle('live',playing);$('#zz').setAttribute('opacity',playing?'1':'0');
+  $('#status').textContent=playing?(S.cat?S.cat+' için çalıyor':'Çalıyor')+' · '+presetName(S.cur):'İstasyon kapalı';
+  let t='00:00',ph=msg||'Başlatınca ses 8 saniyede yavaşça açılır.',pr=0;
+  if(playing&&R.on){const st=S.routine[R.i],stepMs=st.m*unit(),left=R.end-Date.now(),last=R.i===S.routine.length-1;
+    if(left>0||S.stopAtEnd){t=clock(S.stopAtEnd?totalLeft():left);ph=`Faz ${R.i+1}/${S.routine.length} · ${presetName(st.p)} · ${S.stopAtEnd?'faz bitimine '+fmt(left):last?'son faz':'sonraki faza '+fmt(left)}`}
+    else{t=clock(Date.now()-playStart);ph='Rutin tamamlandı, son karışımda devam ediyor'}
+    pr=Math.min(1,1-left/stepMs)}
+  else if(playing){t=clock(Date.now()-playStart);ph='Rutin kapalı · karışım sürekli çalıyor'}
+  if(!playing&&!msg&&Z.live){const n=nextEv();ph='Zamanlama açık'+(n?' · sonraki: '+n.txt:'');if(n)t=clock(n.at-Date.now())}
+  if(playing&&Z.cur)ph+=' · zamanlama '+Z.cur+' bitecek';
+  $('#timer').textContent=t;$('#phase').textContent=ph;
+  $('#prog').setAttribute('stroke-dashoffset',741.4*(1-(R.on?pr:0)));
+  $('#dimT').textContent=t;$('#dimS').textContent=playing?'Çalıyor · '+presetName(S.cur):'İstasyon kapalı';
+  const t0=today0(),ev=LOG.filter(e=>e.t>=t0);$('#stM').textContent=ev.filter(e=>e.type==='miyav').length;$('#stA').textContent=ev.filter(e=>e.type==='ani').length;
+  $('#stP').textContent=fmt(playedToday(ev));
+}
+function playedToday(ev){let tot=0,on=null;ev.forEach(e=>{if(e.type==='bas')on=e.t;if(e.type==='son'&&on){tot+=e.t-on;on=null}});if(on&&playing)tot+=Date.now()-on;return tot}
+
+/* ---------- programlar ve mikser ---------- */
+function mixBar(m){const tot=CH.reduce((a,c)=>a+m[c.k],0)||1;return CH.map(c=>m[c.k]?`<i style="width:${m[c.k]/tot*100}%;background:${c.c}"></i>`:'').join('')}
+function renderPresets(){$('#presets').innerHTML=Object.entries(allPresets()).map(([k,p])=>`<button class="pc ${S.cur===k?'on':''}" data-p="${k}"><h3>${esc(p.n)}${S.cur===k?'<span class="badge on">Aktif</span>':''}</h3><p>${esc(p.d)}</p><span class="mixbar">${mixBar(p.mix)}</span></button>`).join('')}
+$('#presets').onclick=e=>{const k=e.target.closest('[data-p]')?.dataset.p;if(k)applyPreset(k,1.5)};
+function applyPreset(k,tc){const p=allPresets()[k];if(!p)return;S.mix={...p.mix};S.cur=k;renderMix();renderPresets();setAll(tc);persist();paint()}
+function renderMix(){$('#mix').innerHTML=CH.map(c=>`<label class="ch" style="--c:${c.c}"><span class="ico"><svg viewBox="0 0 24 24">${IC[c.k]}</svg></span><span class="nm"><b>${c.n}</b></span><span class="v" id="v_${c.k}">%${S.mix[c.k]}</span><input type="range" min="0" max="100" value="${S.mix[c.k]}" data-k="${c.k}" aria-label="${c.n}" style="grid-column:2/4"><span class="d">${c.d}</span></label>`).join('');
+  document.querySelectorAll('#mix input').forEach(fill)}
+$('#mix').oninput=e=>{const k=e.target.dataset.k;if(!k)return;fill(e.target);S.mix[k]=+e.target.value;$('#v_'+k).textContent='%'+S.mix[k];if(S.cur!=='ozel'){S.cur='ozel';renderPresets()}setLevel(k,.4);persist();paint()};
+$('#saveMine').onclick=()=>{S.mine={...S.mix};S.cur='mine';persist();renderPresets();renderRoutine();renderSched();$('#saveMsg').textContent='Kaydedildi. Rutinde de seçebilirsiniz.'};
+
+/* ---------- rutin ---------- */
+const R={on:false,i:0,end:0};
+const unit=()=>$('#fast').checked?1000:60000;
+const DURS=[[30,'30 dk'],[60,'1 saat'],[120,'2 saat'],[240,'4 saat'],[0,'Sürekli']];
+function renderDurs(){$('#durs').innerHTML=DURS.map(([m,n])=>`<button data-m="${m}" class="${S.dur===m?'on':''}">${n}</button>`).join('')}
+$('#durs').onclick=e=>{const m=e.target.dataset?.m;if(m===undefined)return;const t=+m;S.dur=t;
+  S.routine=t?[{p:'ayrilik',m:Math.max(1,Math.round(t*.3))},{p:'uyku',m:Math.max(1,Math.round(t*.4))},{p:'hafif',m:Math.max(1,Math.round(t*.3))}]:[{p:'ayrilik',m:30},{p:'uyku',m:120},{p:'hafif',m:240}];
+  S.stopAtEnd=!!t;persist();renderDurs();renderRoutine()};
+function renderRoutine(){const P=allPresets(),tot=S.routine.reduce((a,s)=>a+s.m,0);
+  $('#tlInfo').textContent='Toplam '+fmt(tot*60000)+' · '+(S.stopAtEnd?'bitince yavaşça kapanır':'bitince son karışımda devam eder');
+  $('#steps').innerHTML=S.routine.map((s,i)=>{const st=!R.on?'':i<R.i?'Bitti':i===R.i?'Aktif':'Bekliyor';return`<li class="${R.on&&i===R.i?'cur':''}"><span class="n">${i+1}</span>
+    <select data-i="${i}" data-f="p" aria-label="Faz ${i+1} programı">${Object.entries(P).map(([k,p])=>`<option value="${k}" ${k===s.p?'selected':''}>${esc(p.n)}</option>`).join('')}</select>
+    <label class="min"><input type="number" min="1" max="720" value="${s.m}" data-i="${i}" data-f="m" aria-label="Faz ${i+1} dakika"> dk</label>
+    <span class="st">${st?`<span class="badge ${st==='Aktif'?'on':''}">${st}</span>`:''}</span>
+    <button class="del" data-del="${i}" aria-label="Faz ${i+1} sil" ${S.routine.length<2?'disabled':''}>×</button></li>`}).join('');
+  $('#runRoutine').textContent=R.on?'Rutini yeniden başlat':'Rutini başlat'}
+const custom=()=>{S.dur=null;renderDurs()};
+$('#steps').onchange=e=>{const i=+e.target.dataset.i,f=e.target.dataset.f;if(!f)return;S.routine[i][f]=f==='m'?Math.max(1,+e.target.value||1):e.target.value;custom();persist();renderRoutine()};
+$('#steps').onclick=e=>{const d=e.target.dataset?.del;if(d!==undefined){S.routine.splice(+d,1);if(R.i>=S.routine.length)R.i=S.routine.length-1;custom();persist();renderRoutine()}};
+$('#addStep').onclick=()=>{S.routine.push({p:'hafif',m:60});custom();persist();renderRoutine()};
+function goStep(i){R.i=i;const st=S.routine[i];R.end=Date.now()+st.m*unit();applyPreset(st.p,60);log('prog',presetName(st.p));renderRoutine()}
+$('#runRoutine').onclick=async()=>{if(!playing)await start();R.on=true;goStep(0);paint();location.hash='istasyon'};
+setInterval(()=>{
+  if(R.on&&Date.now()>=R.end){if(R.i<S.routine.length-1)goStep(R.i+1);else if(S.stopAtEnd){stop('Rutin süresi doldu, istasyon kapandı.');return}}
+  if(R.on){const li=document.querySelectorAll('#steps li')[R.i];if(li)li.style.setProperty('--w',Math.min(100,(1-(R.end-Date.now())/(S.routine[R.i].m*unit()))*100)+'%')}
+  paint()},1000);
+
+/* ---------- haftalık zamanlama ---------- */
+const Z={live:false,fired:new Set(),cur:''};
+const DN=['Paz','Pzt','Sal','Çar','Per','Cum','Cmt'],DORD=[1,2,3,4,5,6,0];
+const PC={ayrilik:'#ffb38a',uyku:'#b9a6ff',gurultu:'#7fc8ff',hafif:'#8fe3c0',mine:'#ff8fab',rutin:'linear-gradient(90deg,#ffb38a,#b9a6ff,#8fe3c0)'};
+const pc=p=>PC[p]||'#cfc8ea';
+if(!S.sched)S.sched=[{d:[1,2,3,4,5],s:'08:15',e:'17:45',p:'rutin'},{d:[6],s:'14:00',e:'18:00',p:'uyku'}];
+const toMin=t=>{const[h,m]=(t||'').split(':').map(Number);return isNaN(h)?null:h*60+m};
+const zName=p=>p==='rutin'?'Evde yalnız rutini':presetName(p);
+function renderSched(){
+  const today=new Date().getDay(),nowM=new Date().getHours()*60+new Date().getMinutes(),P=allPresets();
+  $('#week').innerHTML=DORD.map(dd=>{let bl='';
+    S.sched.forEach(z=>{const s=toMin(z.s),e=toMin(z.e);if(s===null)return;
+      if(z.d.includes(dd)){const end=e===null?1440:e>s?e:1440;bl+=`<i class="${e===null?'open':''}" style="left:${s/14.4}%;width:${(end-s)/14.4}%;background:${pc(z.p)}" title="${esc(zName(z.p))} ${z.s}${z.e?'–'+z.e:''}"></i>`}
+      if(e!==null&&e<s&&z.d.includes((dd+6)%7))bl+=`<i style="left:0;width:${e/14.4}%;background:${pc(z.p)}"></i>`});
+    return`<div class="wk ${dd===today?'today':''}"><span>${DN[dd]}</span><div class="trk">${bl}${dd===today?`<u style="left:${nowM/14.4}%"></u>`:''}</div></div>`}).join('');
+  $('#zl').innerHTML=S.sched.length?S.sched.map((z,i)=>`<li style="--zc:${PC[z.p]?.startsWith('#')?PC[z.p]:'var(--peach)'}">
+    <div class="dys" role="group" aria-label="Günler">${DORD.map(dd=>`<button data-zi="${i}" data-day="${dd}" class="${z.d.includes(dd)?'on':''}" aria-pressed="${z.d.includes(dd)}">${DN[dd]}</button>`).join('')}</div>
+    <label class="lbl">Başla <input type="time" value="${z.s}" data-zi="${i}" data-zf="s"></label>
+    <label class="lbl">Bitir <input type="time" value="${z.e||''}" data-zi="${i}" data-zf="e"></label>
+    <select data-zi="${i}" data-zf="p" aria-label="Çalınacak program"><option value="rutin" ${z.p==='rutin'?'selected':''}>Evde yalnız rutini</option>${Object.entries(P).map(([k,p])=>`<option value="${k}" ${k===z.p?'selected':''}>${esc(p.n)}</option>`).join('')}</select>
+    <button class="del" data-zdel="${i}" aria-label="Zamanlamayı sil">×</button>
+    ${z.d.length?'':'<span class="small" style="color:var(--peach);flex-basis:100%">Gün seçilmedi, bu zamanlama çalışmaz.</span>'}</li>`).join(''):'<li class="muted" style="--zc:var(--line)">Henüz zamanlama yok. "Zamanlama ekle" ile başlayın.</li>';
+  const b=$('#armBtn');b.textContent=Z.live?'Zamanlamayı kapat':S.armed?'Zamanlamayı yeniden etkinleştir':'Zamanlamayı etkinleştir';b.classList.toggle('on',Z.live);
+  $('#zBadge').textContent=Z.live?'etkin':S.armed?'dokunma bekliyor':'kapalı';$('#zBadge').classList.toggle('on',Z.live);
+  const n=nextEv();$('#zNext').textContent=n?'Sonraki: '+n.txt:'Yaklaşan zamanlama yok.';
+}
+function nextEv(){const now=Date.now(),d0=new Date();d0.setHours(0,0,0,0);let best=null;
+  for(let o=0;o<8;o++){const day=new Date(d0.getTime());day.setDate(day.getDate()+o);const dw=day.getDay(),base=day.getTime();
+    S.sched.forEach(z=>{const s=toMin(z.s),e=toMin(z.e);if(s===null)return;
+      const add=(m,txt,dOff=0)=>{const dt=new Date(base);dt.setDate(dt.getDate()+dOff);dt.setMinutes(m);const at=dt.getTime();if(at>now&&(!best||at<best.at))best={at,txt:DN[dt.getDay()]+' '+two(Math.floor(m/60))+':'+two(m%60)+' · '+txt}};
+      if(z.d.includes(dw)){add(s,zName(z.p)+' başlar');if(e!==null)add(e,'durur',e>s?0:1)}})}
+  return best}
+$('#zl').onclick=e=>{const t=e.target;if(t.dataset.day!==undefined){const z=S.sched[+t.dataset.zi],dd=+t.dataset.day;z.d=z.d.includes(dd)?z.d.filter(x=>x!==dd):[...z.d,dd];persist();renderSched()}
+  else if(t.dataset.zdel!==undefined){S.sched.splice(+t.dataset.zdel,1);persist();renderSched()}};
+$('#zl').onchange=e=>{const t=e.target,f=t.dataset.zf;if(!f)return;S.sched[+t.dataset.zi][f]=t.value;persist();renderSched()};
+$('#addZ').onclick=()=>{S.sched.push({d:[1,2,3,4,5],s:'09:00',e:'12:00',p:'hafif'});persist();renderSched()};
+function activeNow(){const n=new Date(),dw=n.getDay(),m=n.getHours()*60+n.getMinutes();
+  return S.sched.find(z=>{const s=toMin(z.s),e=toMin(z.e);if(s===null||e===null)return false;
+    return e>s?(z.d.includes(dw)&&m>=s&&m<e):((z.d.includes(dw)&&m>=s)||(z.d.includes((dw+6)%7)&&m<e))})}
+async function zStart(z){if(!playing)await start();if(z.p==='rutin'){R.on=true;goStep(0)}else{R.on=false;applyPreset(z.p,20)}Z.cur=z.e||'';renderRoutine();paint()}
+$('#armBtn').onclick=async()=>{
+  if(Z.live){Z.live=false;S.armed=false;Z.cur='';persist();renderSched();paint();return}
+  if(!ctx)build();try{await resumeCtx()}catch(e){}
+  if(!playing){A.master.gain.cancelScheduledValues(ctx.currentTime);A.master.gain.setValueAtTime(0,ctx.currentTime)}
+  try{wake=await navigator.wakeLock?.request('screen')}catch(e){}
+  Z.live=true;S.armed=true;persist();
+  const a=activeNow();if(a&&!playing)await zStart(a);
+  renderSched();paint()};
+setInterval(()=>{
+  if(!Z.live){return}
+  const n=new Date(),dw=n.getDay(),m=n.getHours()*60+n.getMinutes(),dk=n.toDateString();
+  S.sched.forEach((z,i)=>{const s=toMin(z.s),e=toMin(z.e);if(s===null)return;
+    const ks=i+'s'+dk+z.s,ke=i+'e'+dk+z.e;
+    if(z.d.includes(dw)&&m>=s&&m<s+3&&!Z.fired.has(ks)){Z.fired.add(ks);zStart(z)}
+    if(e!==null&&m>=e&&m<e+3&&!Z.fired.has(ke)&&(e>s?z.d.includes(dw):z.d.includes((dw+6)%7))){Z.fired.add(ke);Z.cur='';if(playing)stop('Zamanlama bitti ('+z.e+'), istasyon kapandı.')}});
+  renderSched()},10000);
+
+/* ---------- ortam dinleme ---------- */
+const M={on:false,base:null,loud:0,longOn:false,lastSudden:0,mf:0,lastMeow:0,boost:1,test:false};
+const sens=$('#sens'),bm=$('#boostMax');sens.value=S.sens;bm.value=S.boostMax;
+const showS=()=>{fill(sens);fill(bm);$('#sensV').textContent=S.sens;$('#boostMaxV').textContent='+'+Math.round(S.boostMax*.06)+' dB'};showS();
+sens.oninput=()=>{S.sens=+sens.value;showS();persist()};bm.oninput=()=>{S.boostMax=+bm.value;showS();persist()};
+const setKV=(state,badge)=>{$('#kState').textContent=state;$('#micBadge').textContent=badge||state;$('#micBadge').classList.toggle('on',M.on||M.test);$('#kBoost').textContent=M.longOn?'+'+Math.round(S.boostMax*.06)+' dB':'yok'};
+$('#micBtn').onclick=async()=>{
+  if(M.on)return;if(!ctx)build();
+  try{const st=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:false,autoGainControl:false}});
+    M.an=ctx.createAnalyser();M.an.fftSize=2048;ctx.createMediaStreamSource(st).connect(M.an);M.on=true;
+    $('#micBtn').textContent='Dinleniyor';$('#micBtn').disabled=true;$('#micMsg').textContent='İlk 20 saniye sessizlik tabanını öğreniyor.';setKV('öğreniyor','dinliyor');
+    M.t0=Date.now();setInterval(micTick,100)}
+  catch(e){$('#micMsg').textContent=window.NATIVE?'Mikrofon izni verilmedi. Ayarlar > Uygulamalar > Sakin Kedi > İzinler bölümünden açabilirsiniz.':'Mikrofon açılamadı. Tarayıcı izin vermedi ya da sayfa https üzerinden açılmadı. "Gürültü testi yap" ile mikrofonsuz deneyebilirsiniz.'}};
+$('#testBtn').onclick=async()=>{if(M.test)return;if(!playing)await start();
+  M.test=true;log('ani','test');M.longOn=true;M.boost=1+S.boostMax/100;A.boost.gain.setTargetAtTime(M.boost,ctx.currentTime,5);log('uzun','test');
+  setKV('test','test');$('#micMsg').textContent='Test: maskeleme 15 saniyede yükselir, 20 saniye sonra geri iner.';
+  $('#mBar').style.width='70%';
+  setTimeout(()=>{M.test=false;M.longOn=false;M.boost=1;A.boost.gain.setTargetAtTime(1,ctx.currentTime,5);setKV(M.on?'sakin':'kapalı',M.on?'dinliyor':'kapalı');$('#micMsg').textContent='Test bitti.';if(!M.on)$('#mBar').style.width='0'},20000)};
+function micTick(){
+  const td=new Float32Array(M.an.fftSize);M.an.getFloatTimeDomainData(td);let s=0;for(const x of td)s+=x*x;
+  const db=20*Math.log10(Math.sqrt(s/td.length)+1e-9);if(M.base===null)M.base=db;
+  const thrS=26-S.sens*.14,thrL=14-S.sens*.08,diff=db-M.base,now=Date.now(),learning=now-M.t0<20000;
+  M.base+=(db-M.base)*(learning?.05:diff<thrL*.5?.02:.002);
+  if(!learning){
+    if(diff>thrS&&now-M.lastSudden>4000){M.lastSudden=now;log('ani','+'+Math.round(diff)+' dB')}
+    M.loud=diff>thrL?M.loud+1:Math.max(0,M.loud-2);
+    if(M.loud>=100&&!M.longOn){M.longOn=true;M.boost=1+S.boostMax/100;log('uzun','maskeleme +'+Math.round(S.boostMax*.06)+' dB')}
+    if(M.longOn&&M.loud===0&&!M.test){M.longOn=false;M.boost=1}
+    if(A.boost)A.boost.gain.setTargetAtTime(M.boost,ctx.currentTime,5);
+    const fd=new Float32Array(M.an.frequencyBinCount);M.an.getFloatFrequencyData(fd);const hz=ctx.sampleRate/M.an.fftSize;let band=0,tot=0;
+    for(let i=Math.floor(100/hz);i<4000/hz;i++){const p=10**(fd[i]/10);tot+=p;if(i*hz>=400&&i*hz<=1500)band+=p}
+    if(band/tot>.55&&diff>thrL)M.mf++;else{if(M.mf>=3&&M.mf<=25&&now-M.lastMeow>1500){M.lastMeow=now;log('miyav',(M.mf/10).toFixed(1)+' sn')}M.mf=0}
+  }
+  $('#kDiff').textContent=(diff>0?'+':'')+Math.round(diff)+' dB';
+  if(!M.test)setKV(learning?'öğreniyor':M.longOn?'uzun gürültü':'sakin','dinliyor');
+  if(!M.test)$('#mBar').style.width=Math.min(100,Math.max(0,diff/30*100))+'%';$('#mThr').style.left=Math.min(100,thrS/30*100)+'%';
+  if(!learning&&!M.test)$('#micMsg').textContent='Sessizlik tabanı: '+Math.round(M.base)+' dBFS';
+}
+$('#mThr').style.left=Math.min(100,(26-S.sens*.14)/30*100)+'%';
+
+/* ---------- kayıt ve rapor ---------- */
+const TOASTS={miyav:1,ani:1,uzun:1,prog:1};let tT=null;
+function toast(m,c){const t=$('#toast');t.textContent=m;t.style.setProperty('--tc',c||'var(--acc)');t.classList.add('on');clearTimeout(tT);tT=setTimeout(()=>t.classList.remove('on'),3800)}
+function log(type,detail,t=Date.now(),p=S.cur){if(TOASTS[type])toast(TY[type].n+(type==='prog'?': '+detail:detail?' · '+detail:''),TY[type].c);LOG.push({t,type,detail,p});const lim=Date.now()-7*864e5;LOG=LOG.filter(e=>e.t>lim);save('sk_log',LOG);renderReport()}
+function today0(){const d=new Date();d.setHours(0,0,0,0);return d.getTime()}
+const hm=t=>{const d=new Date(t);return two(d.getHours())+':'+two(d.getMinutes())};
+function playHours(ev){const out={},sw=ev.filter(e=>e.type==='prog'||e.type==='son').sort((a,b)=>a.t-b.t);
+  sw.forEach((e,i)=>{if(e.type!=='prog')return;const end=i<sw.length-1?sw[i+1].t:Math.min(Date.now(),e.t+12*36e5);out[e.p]=(out[e.p]||0)+(end-e.t)/36e5});return out}
+function renderReport(){
+  const t0=today0(),ev=LOG.filter(e=>e.t>=t0);
+  $('#legend').innerHTML=['miyav','ani','uzun'].map(k=>`<span><i class="dot" style="background:${TY[k].c}"></i>${TY[k].n}</span>`).join('');
+  $('#strip').innerHTML=ev.filter(e=>['miyav','ani','uzun'].includes(e.type)).map(e=>`<i style="left:${(e.t-t0)/864e5*100}%;background:${TY[e.type].c}" title="${hm(e.t)} ${esc(TY[e.type].n)}"></i>`).join('');
+  const hrs=playHours(ev),rows=Object.entries(hrs).filter(([,h])=>h>.05).map(([p,h])=>({p,h,r:ev.filter(e=>e.type==='miyav'&&e.p===p).length/h}));
+  const mx=Math.max(...rows.map(r=>r.r),.001);
+  $('#bars').innerHTML=rows.length?rows.sort((a,b)=>a.r-b.r).map(r=>`<div class="r"><span>${esc(presetName(r.p))}</span><span class="t"><i style="width:${Math.max(2,r.r/mx*100)}%"></i></span><span>${r.r.toFixed(1)} / sa</span></div>`).join(''):'<p class="muted small">Rutini başlatınca programlar burada karşılaştırılır.</p>';
+  const days=[];for(let o=6;o>=0;o--){const a=t0-o*864e5,b=a+864e5,de=LOG.filter(e=>e.t>=a&&e.t<b);days.push({o,a,n:de.filter(e=>e.type==='miyav').length,pl:playedToday(de)})}
+  const dmx=Math.max(1,...days.map(d=>d.n));
+  $('#w7').innerHTML=days.map(d=>`<div class="${d.o?'':'td'}"><b>${d.n}</b><i style="height:${d.n/dmx*100}px"></i><span>${d.o?DN[new Date(d.a).getDay()]:'Bugün'}</span><span class="small">${d.pl?fmt(d.pl):'—'}</span></div>`).join('');
+  $('#evList').innerHTML=ev.length?ev.slice().reverse().slice(0,40).map(e=>`<li><span class="muted">${hm(e.t)}</span><i class="dot" style="background:${TY[e.type]?.c||'var(--line)'}"></i><span>${esc(TY[e.type]?.n||e.type)} <span class="muted small">· ${esc(e.detail||'')} · ${esc(presetName(e.p))}</span></span></li>`).join(''):'<li class="muted">Bugün henüz olay yok.</li>';
+}
+$('#copyRep').onclick=async()=>{const t0=today0(),ev=LOG.filter(e=>e.t>=t0);
+  const txt='Sakin Kedi raporu ('+new Date().toLocaleDateString('tr-TR')+')\n'+['miyav','ani','uzun'].map(k=>TY[k].n+': '+ev.filter(e=>e.type===k).length).join('\n')+'\nÇalma süresi: '+fmt(playedToday(ev))+'\n\n'+ev.map(e=>hm(e.t)+' '+(TY[e.type]?.n||e.type)+' ('+(e.detail||'')+', '+presetName(e.p)+')').join('\n');
+  try{await navigator.clipboard.writeText(txt);$('#repMsg').textContent='Kopyalandı.'}catch(e){$('#repMsg').textContent='Pano izni verilmedi.'}};
+$('#clear').onclick=()=>{const b=$('#clear');if(b.dataset.sure){LOG=[];save('sk_log',LOG);renderReport();paint();b.textContent='Kayıtları sil';delete b.dataset.sure;$('#repMsg').textContent='Silindi.'}else{b.dataset.sure=1;b.textContent='Emin misiniz? Tekrar basın'}};
+$('#demo').onclick=()=>{const t0=today0(),H=36e5,add=(type,h,p)=>LOG.push({t:t0+h*H,type,detail:'örnek',p});
+  add('bas',8.5,'ayrilik');[['ayrilik',8.5],['uyku',9],['hafif',11],['gurultu',13.5],['uyku',15]].forEach(([p,h])=>add('prog',h,p));add('son',17,'uyku');
+  [8.55,8.6,8.7,8.8,8.95].forEach(h=>add('miyav',h,'ayrilik'));[9.6,10.4].forEach(h=>add('miyav',h,'uyku'));
+  [11.2,12.1,12.5,13.2].forEach(h=>add('ani',h,'hafif'));[11.8,12.3,12.6,12.9].forEach(h=>add('miyav',h,'hafif'));
+  add('uzun',13.4,'hafif');[13.7,14.6].forEach(h=>add('miyav',h,'gurultu'));add('ani',14.1,'gurultu');add('miyav',16.2,'uyku');
+  LOG.sort((a,b)=>a.t-b.t);save('sk_log',LOG);renderReport();paint();$('#repMsg').textContent='Örnek gün eklendi.'};
+
+const FACTS=[
+ {c:'ses',t:'Kediniz sizin duyamadığınız sesleri duyar',b:'Laboratuvar ölçümlerinde kedilerin işitmesi yaklaşık 48 Hz ile 85 kHz arasında. İnsan kulağı ise en fazla 20 kHz civarına kadar duyar. Bu, kediyi memeliler arasında en geniş işitme aralığına sahip türlerden biri yapıyor. Sizin için sessiz olan bir ev, kediniz için sessiz olmayabilir.',s:'Heffner ve Heffner, Hearing Research (1985)',u:'https://pubmed.ncbi.nlm.nih.gov/4066516/',v:['dinleme','istasyon']},
+ {c:'ses',t:'Sesleri çok daha uzaktan duyar',b:'Kediler bir sesi insanlardan dört beş kat daha uzaktan fark edebilir. Kapıya gelen birini ya da yaklaşan gök gürültüsünü siz duymadan önce duyarlar. Ani dış seslere bu yüzden bu kadar hassaslar.',s:'Cats.com, Do Cats Have Good Hearing?',u:'https://cats.com/?p=40791',v:['dinleme']},
+ {c:'ses',t:'Mırlamanın frekansı çok düşüktür',b:'Kediler hem nefes alırken hem verirken mırlar. Titreşim saniyede 25 ile 150 arasında, temel frekans ise 25 Hz civarında. Telefon hoparlörü bu kadar düşük bir tonu çalamaz. Bu yüzden uygulama mırlamayı 26 Hz bir ritim olarak veriyor.',s:'Scientific American, Why do cats purr?',u:'https://www.scientificamerican.com/article/why-do-cats-purr/',v:['mikser','istasyon']},
+ {c:'davranis',t:'Mırlama her zaman mutluluk demek değil',b:'Mırlama memnuniyetle ilişkilendirilir ama kediler korktuklarında, tehdit altındayken ya da kendilerini yatıştırmaya çalışırken de mırlar. Kedinizin mırlamasını tek başına değil, beden diliyle birlikte değerlendirin.',s:'WebMD, Why Cats Purr',u:'https://www.webmd.com/pets/cats/features/cm/why-cats-purr?page=2',v:['mikser']},
+ {c:'ses',t:'Kediler kendilerine özel müziği tercih ediyor',b:'Wisconsin Üniversitesi\'nin 47 kediyle yaptığı deneyde, mırlama ve emme ritmine göre bestelenmiş "kedi müziği" klasik müzikle karşılaştırıldı. Kediler kendi müziklerine daha fazla ilgi gösterdi ve daha çabuk tepki verdi: ortalama 110 saniye, klasik müzikte 171 saniye.',s:'Snowdon, Teie ve Savage, Applied Animal Behaviour Science (2015)',u:'https://news.wisc.edu/move-over-mozart-study-shows-cats-prefer-their-own-beat/',v:['mikser','istasyon']},
+ {c:'ses',t:'Kedi sesleri bir oktav yukarıdadır',b:'Kediler insanlardan bir oktav daha yüksek perdede seslendirme yapar. Bu yüzden kediye yönelik seslerde perdenin doğru seçilmesi önemli. Uygulamadaki arp kanalı da yüksek oktavda çalar.',s:'UW–Madison, Move over Mozart (2015)',u:'https://ls.wisc.edu/news/move-over-mozart-study-shows-cats-prefer-their-own-beat',v:['mikser']},
+ {c:'saglik',t:'Kediye özel müzik veteriner stresini azaltabilir',b:'Louisiana Eyalet Üniversitesi\'nin 20 kediyle yaptığı çalışmada, muayene öncesinde ve sırasında kediye özel müzik çalındı. Bu kedilerin stres ve tutulma skorları klasik müziğe ve sessizliğe göre daha düşük çıktı. Ancak kanda ölçülen stres göstergesinde bir fark bulunmadı.',s:'Hampton ve ark., Journal of Feline Medicine and Surgery (2020)',u:'https://pubmed.ncbi.nlm.nih.gov/30744475/',v:['istasyon','plan']},
+ {c:'davranis',t:'Her on kediden biri yalnızken zorlanıyor',b:'223 kediyle yapılan bir anket çalışmasında kedilerin %13\'ünden fazlası sahibi yokken sorunlu davranışlar gösterdi. En sık görülen davranış eşya zarar vermekti. Evde oyuncak ya da başka hayvan olmaması bu sorunların daha sık görülmesiyle ilişkiliydi.',s:'de Souza Machado ve ark., PLOS ONE (2020)',u:'https://pubmed.ncbi.nlm.nih.gov/32294083/',v:['plan','rapor']},
+ {c:'davranis',t:'Ayrılık kaygısının belirtileri',b:'136 vakayı inceleyen bir çalışmada en sık görülen belirtiler kum kabı dışına idrar ve dışkı yapma, aşırı miyavlama, eşya zarar verme ve aşırı tımarlanmaydı. Kum kabı dışına idrar yapan kedilerin dörtte üçü bunu sadece sahibinin yatağına yapıyordu. Bu belirtiler hastalık işareti de olabileceği için önce veterinere danışın.',s:'Schwartz, JAVMA (2002)',u:'https://pubmed.ncbi.nlm.nih.gov/12420782/',v:['rapor','dinleme']},
+ {c:'davranis',t:'Bir saklanma kutusu stresi azaltır',b:'Barınağa yeni gelen kedilerle yapılan bir deneyde, saklanma kutusu verilen kediler stres puanında yaklaşık 3. günde toparlandı. Kutusu olmayan kediler aynı seviyeye ancak 14. günde ulaştı. Evden çıkmadan önce kedinize kapalı ve sakin bir saklanma yeri bırakın.',s:'Vinke ve ark., Applied Animal Behaviour Science (2014)',u:'https://research-portal.uu.nl/en/publications/will-a-hiding-box-provide-stress-reduction-for-shelter-cats/',v:['plan','istasyon']},
+ {c:'davranis',t:'Yavaş göz kırpma bir "kedi gülümsemesi"',b:'Sussex Üniversitesi\'nin deneylerinde, sahipleri onlara yavaşça göz kırptığında kediler de aynı şekilde karşılık verdi. Bir yabancı yavaşça göz kırptığında bile kediler ona daha çok yaklaştı. Evden çıkmadan önce kedinize gözlerinizi kısıp birkaç saniye kapatarak "veda" edin.',s:'Humphrey ve ark., Scientific Reports (2020)',u:'https://pmc.ncbi.nlm.nih.gov/articles/PMC7536207/',v:['istasyon','plan']},
+ {c:'ilginc',t:'Sesinizi tanır ama gelmeyebilir',b:'Tokyo Üniversitesi\'nin 20 kediyle yaptığı deneyde kediler sahiplerinin sesini yabancıların seslerinden ayırt etti. Ancak tepkileri miyavlamak ya da kuyruk sallamak değil, kulak ve kafa çevirmekti.',s:'Saito ve Shinozuka, Animal Cognition (2013)',u:'https://pubmed.ncbi.nlm.nih.gov/23525707/',v:['dinleme','istasyon']},
+ {c:'saglik',t:'Günün büyük kısmı uykuda geçer',b:'Yetişkin kediler genellikle günde 12–16 saat uyur, yavrular ve yaşlı kediler 20 saate kadar uyuyabilir. Uykuları gün içine yayılmış kısa şekerlemeler halindedir. Kediniz aniden çok daha fazla uyumaya başlarsa veya günde 20 saatten fazla uyuyorsa veterinere danışın.',s:'Chewy, How Much Should My Senior Cat Sleep',u:'https://www.chewy.com/education/cat/training-and-behavior/how-much-should-my-senior-cat-sleep',v:['plan','istasyon']},
+ {c:'saglik',t:'Su kabını mama ve kumdan uzak tutun',b:'Kediler, yaban atalarından kalma bir içgüdüyle yemek yedikleri ve tuvaletlerini yaptıkları yerin yanında su içmeyi sevmez. Su kaplarını ayrı yerlere koyun ve evin farklı köşelerine birkaç kap yerleştirin. Yeterli su içmemek idrar kristali ve böbrek sorunlarıyla ilişkilidir.',s:'Cats Protection; VCA Hospitals',u:'https://cats.org.uk/cats-blog/8-tips-get-your-cat-to-drink-more-water',v:['istasyon','rapor']},
+ {c:'saglik',t:'Akan su ve geniş kap',b:'Pek çok kedi akan suyu tercih eder, bu yüzden su çeşmesi içmeyi teşvik edebilir. Bıyıklarının kenara değmemesi için geniş ve sığ kaplar kullanın. Cam, seramik ya da çelik kaplar genellikle plastikten daha çok tercih edilir.',s:'Purina Vet Centre, Top tips to encourage fluid intake',u:'https://vetcentre.purina.co.uk/sites/default/files/vet_materials/top_tips_to_encourage_water_intake_in_cats_2023.pdf',v:['rapor']},
+ {c:'saglik',t:'Zambak kediler için ölümcül',b:'Gerçek zambaklar ve gün zambakları kedilere çok zehirlidir. Yaprağın küçük bir parçası, tüyünden yaladığı birkaç polen ya da vazodaki su bile 3 gün içinde böbrek yetmezliğine yol açabilir. Kusma, halsizlik veya iştahsızlık görürseniz hemen veterinere gidin.',s:'ABD Gıda ve İlaç Dairesi (FDA)',u:'https://www.fda.gov/animalveterinary/resourcesforyou/animalhealthliteracy/ucm206751.htm',v:['istasyon','rapor','plan']},
+ {c:'davranis',t:'Lazer oyunu: avı yakalatmayı unutmayın',b:'618 kedi sahibiyle yapılan bir ankette, lazer ışığıyla oynatma sıklığı arttıkça ışık ve gölge kovalama, kendi etrafında dönme gibi tekrarlayan davranışların daha sık bildirildiği görüldü. Bulgu ilişkisel ama oyunu yakalanabilir gerçek bir oyuncakla bitirmek öneriliyor. Bu yüzden Sakin Kedi, kedinizi ekrandaki hareketli hedeflerle yalnız bırakmaz.',s:'Kogan ve Grigg, Animals (2021)',u:'https://pmc.ncbi.nlm.nih.gov/articles/PMC8388446',v:['istasyon','plan']},
+ {c:'saglik',t:'Kum kabı kuralı: kedi sayısı + 1',b:'Genel öneri her kedi için bir kum kabı ve bir tane fazlası, yani tek kedi için iki kap. Yan yana konan iki kap tek kap sayılır. Kabı her gün temizleyin; kedilerin kum kabını kullanmamasının en yaygın nedeni kabın kirli olmasıdır.',s:'AAHA, General Litter Box Considerations',u:'https://www.aaha.org/resources/general-litter-box-considerations/',v:['rapor','plan']}
+];
+const FC={ses:{n:'Ses ve işitme',c:'#7fc8ff'},davranis:{n:'Davranış',c:'#d7b8ff'},saglik:{n:'Sağlık önerisi',c:'#6fe3a5'},ilginc:{n:'İlginç bilgi',c:'#ffc24a'}};
+const FI={ses:'<path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/>',davranis:'<path d="M5 20c-1-4 0-9 2-12l1-4 3 3h2l3-3 1 4c2 3 3 8 2 12z"/>',saglik:'<path d="M12 20s-7-4.5-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.5-7 10-7 10z"/><path d="M9 11h6M12 8v6"/>',ilginc:'<path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/>'};
+const FS={};
+function factCard(sec){const v=sec.dataset.v,list=FACTS.map((f,i)=>i).filter(i=>FACTS[i].v.includes(v));
+  if(FS[v]===undefined)FS[v]={pos:Math.floor(Math.random()*list.length),list};
+  const st=FS[v],f=FACTS[st.list[st.pos]],k=FC[f.c];
+  sec.style.setProperty('--fc',k.c);
+  sec.innerHTML=`<div class="fhd"><span class="fchip"><svg viewBox="0 0 24 24">${FI[f.c]}</svg>${k.n}</span><span class="muted small">Kedi rehberi · ${st.pos+1}/${st.list.length}</span></div>
+   <h3 class="ft">${esc(f.t)}</h3><p class="fb">${esc(f.b)}</p>
+   <div class="ffoot"><a href="${f.u}" target="_blank" rel="noopener" class="fsrc">Kaynak: ${esc(f.s)}</a>
+   <span class="row" style="gap:8px"><button data-fd="-1" aria-label="Önceki bilgi">‹</button><button data-fd="1">Sonraki bilgi ›</button><button data-fall>Tümü</button></span></div>
+   <div class="fall" hidden></div>`;
+}
+function renderFacts(){document.querySelectorAll('section.fact').forEach(factCard)}
+document.addEventListener('click',e=>{const sec=e.target.closest('section.fact');if(!sec)return;const v=sec.dataset.v,st=FS[v];
+  if(e.target.dataset.fd){st.pos=(st.pos+(+e.target.dataset.fd)+st.list.length)%st.list.length;st.touched=true;factCard(sec)}
+  else if(e.target.hasAttribute('data-fall')){const box=sec.querySelector('.fall');box.hidden=!box.hidden;e.target.textContent=box.hidden?'Tümü':'Kapat';
+    if(!box.hidden)box.innerHTML=Object.entries(FC).map(([ck,cv])=>`<h4 style="color:${cv.c}">${cv.n}</h4>`+FACTS.filter(f=>f.c===ck).map(f=>`<details><summary>${esc(f.t)}</summary><p>${esc(f.b)}</p><a href="${f.u}" target="_blank" rel="noopener" class="fsrc">Kaynak: ${esc(f.s)}</a></details>`).join('')).join('')}});
+setInterval(()=>{const sec=document.querySelector('section.fact.show[data-v="istasyon"]');if(!sec||FS.istasyon?.touched||!sec.querySelector('.fall').hidden)return;const st=FS.istasyon;st.pos=(st.pos+1)%st.list.length;factCard(sec)},30000);
+
+/* ---------- kedi profili ve öneriler ---------- */
+const QS=[
+ {k:'age',q:'Kedinizin yaşı',o:[['yavru','Yavru (0–1)'],['yetiskin','Yetişkin (1–7)'],['yasli','Yaşlı (7+)']]},
+ {k:'sens',q:'Yüksek seslere tepkisi',o:[['cok','Çok hassas, hemen saklanır'],['normal','Normal'],['az','Pek tepki vermez']]},
+ {k:'trig',q:'En çok neyle strese giriyor?',o:[['yalniz','Yalnız kalmak'],['gurultu','Dış gürültü'],['ziyaret','Ziyaretçiler'],['vet','Veteriner / yolculuk']]},
+ {k:'alone',q:'Ne sıklıkla yalnız kalıyor?',o:[['hergun','Her iş günü'],['bazen','Haftada birkaç kez'],['nadir','Nadiren']]},
+ {k:'cats',q:'Evde kaç kedi var?',o:[['1','1'],['2','2'],['3','3 veya daha fazla']]},
+ {k:'health',q:'Bilinen bir sağlık sorunu var mı?',o:[['yok','Yok'],['isitme','İşitme sorunu'],['diger','Başka bir sorun (kalp, solunum, nörolojik)']]}
+];
+if(!S.prof)S.prof={};
+const Q={bak:null};
+function quickSession(min){if(R.on&&Q.bak)return;Q.bak={r:S.routine,s:S.stopAtEnd,d:S.dur};S.routine=[{p:'ayrilik',m:min}];S.stopAtEnd=true;
+  (playing?Promise.resolve():start()).then(()=>{R.on=true;goStep(0);paint();location.hash='istasyon';toast(min+' dakikalık sakinleştirme seansı başladı','#6fe3a5')})}
+function endSession(){if(!Q.bak)return;S.routine=Q.bak.r;S.stopAtEnd=Q.bak.s;S.dur=Q.bak.d;Q.bak=null;persist();renderRoutine();renderDurs()}
+function recs(){const p=S.prof,out=[],n=p.cats?+p.cats:0;
+  if(p.sens==='cok')out.push({t:'Sesi düşük tutun',b:'Ses tavanını %30\'a, uzun gürültüde maskeleme artışını +2 dB\'e indirmenizi öneririm. Hassas bir kedide sesi yükseltmek ikinci bir uyaran olur.',a:'Uygula',f:()=>{S.maxVol=30;S.boostMax=35}});
+  else if(p.sens==='az')out.push({t:'Ses tavanı %55 yeterli',b:'Tepkisi az olsa da tavanı daha fazla açmayın. Kediler insanlardan çok daha geniş bir aralıkta duyar.',a:'Uygula',f:()=>{S.maxVol=55;S.boostMax=60}});
+  else if(p.sens)out.push({t:'Varsayılan ses ayarı uygun',b:'Ses tavanı %45, uzun gürültüde en fazla +3 dB artış.',a:'Uygula',f:()=>{S.maxVol=45;S.boostMax=50}});
+  if(p.trig==='yalniz'||p.alone==='hergun')out.push({t:'Hafta içi otomatik rutin',b:'İş günlerinde 08:15–17:45 arasında "Evde yalnız rutini" kendiliğinden başlasın. Saatleri Plan sekmesinden değiştirebilirsiniz.',a:'Zamanlamayı kur',f:()=>{if(!S.sched.some(z=>z.p==='rutin'))S.sched.unshift({d:[1,2,3,4,5],s:'08:15',e:'17:45',p:'rutin'})}});
+  if(p.trig==='gurultu')out.push({t:'Gürültü kalkanını açın',b:'"Gürültülü gün" programı ve Dinleme sekmesindeki mikrofon birlikte en iyi sonucu verir. Uzun gürültüde maskeleme yavaşça yükselir.',a:'Programı seç',f:()=>applyPreset('gurultu',2)});
+  if(p.trig==='ziyaret')out.push({t:'Misafirden önce kısa seans',b:'Ziyaretçi gelmeden 20 dakika önce sakinleştirme seansını başlatın, kedinize kapalı bir saklanma yeri bırakın.',a:'Şimdi 20 dk başlat',f:()=>quickSession(20),now:true});
+  if(p.trig==='vet')out.push({t:'Veteriner ve yolculuk öncesi 20 dakika',b:'Bir klinik çalışmada kedilere muayene öncesinde 20 dakika kediye özel müzik dinletildi ve stres skorları düştü. Taşıma çantasından önce seansı başlatın.',a:'Şimdi 20 dk başlat',f:()=>quickSession(20),now:true});
+  if(p.age==='yavru')out.push({t:'Çıkmadan önce oyun',b:'Yavrular enerjiktir. Evden çıkmadan 10–15 dakika önce oynayın ve oyunu yakalanabilir gerçek bir oyuncakla bitirin.'});
+  if(p.age==='yasli')out.push({t:'Uyku programı öne çıksın',b:'Yaşlı kediler günde 20 saate kadar uyuyabilir. Uyku süresinde ani bir değişiklik görürseniz veterinere danışın.',a:'Uyku programını seç',f:()=>applyPreset('uyku',2)});
+  if(n)out.push({t:'Kum kabı: '+(n+1)+' kap',b:'Kedi sayısı + 1 kuralı. Kapları yan yana değil, farklı yerlere koyun ve her gün temizleyin.'});
+  if(p.health==='isitme')out.push({w:1,t:'İşitme sorunu: sesi artırmak çözüm değil',b:'İşitmesi zayıf bir kedi için sesi yükseltmek yerine ses tavanını düşük tutun ve veterinerinize danışın.'});
+  if(p.health==='diger')out.push({w:1,t:'Önce veterinerinize danışın',b:'Kalp, solunum ya da nörolojik bir sorunu olan kedilerde uygulamayı kullanmadan önce veteriner görüşü alın. Bu uygulama bir tedavi değildir.'});
+  return out}
+function renderProf(){const p=S.prof,done=QS.filter(q=>p[q.k]).length,open=!S.profOk||Q.edit;
+  $('#profN').textContent=done+'/'+QS.length;
+  $('#profQ').hidden=!open;$('#profEdit').hidden=open;
+  $('#profQ').innerHTML=QS.map(q=>`<div class="q"><h4>${q.q}</h4><div class="opts" role="group" aria-label="${q.q}">${q.o.map(([v,l])=>`<button data-pk="${q.k}" data-pv="${v}" class="${p[q.k]===v?'on':''}" aria-pressed="${p[q.k]===v}">${l}</button>`).join('')}</div></div>`).join('')+
+    `<div class="row" style="margin-top:14px"><button class="play" id="profDone" ${done<QS.length?'disabled':''} style="margin:0">${done<QS.length?'Soruları tamamlayın':'Önerileri göster'}</button></div>`;
+  const r=recs(),box=$('#recs');
+  box.hidden=open||!r.length;
+  box.innerHTML=`<h3 style="margin:4px 0 10px">${S.cat?esc(S.cat)+' için':'Kediniz için'} öneriler</h3>`+r.map((x,i)=>`<div class="rec ${x.w?'warn':''}"><div><b>${x.t}</b><p>${x.b}</p></div>${x.a?`<button data-ri="${i}">${x.a}</button>`:''}</div>`).join('')+
+    (r.some(x=>x.f&&!x.now)?'<div class="row" style="margin-top:12px"><button class="play" id="recAll" style="margin:0">Tüm ayarları uygula</button></div>':'');
+}
+$('#s-profil').addEventListener('click',e=>{const t=e.target;
+  if(t.dataset.pk){S.prof[t.dataset.pk]=t.dataset.pv;persist();renderProf()}
+  else if(t.id==='profDone'){S.profOk=true;Q.edit=false;persist();renderProf();toast('Profil kaydedildi, öneriler hazır','#ffc24a')}
+  else if(t.id==='profEdit'){Q.edit=true;renderProf()}
+  else if(t.dataset.ri!==undefined){const x=recs()[+t.dataset.ri];x.f();afterRec();t.textContent='Uygulandı';t.disabled=true}
+  else if(t.id==='recAll'){recs().filter(x=>x.f&&!x.now).forEach(x=>x.f());afterRec();t.textContent='Uygulandı';t.disabled=true}});
+function afterRec(){persist();mv.value=S.maxVol;fill(mv);$('#maxVolV').textContent='%'+S.maxVol;setMaster(.5);sens.value=S.sens;bm.value=S.boostMax;showS();renderSched();paint()}
+$('#sesBtn').onclick=()=>quickSession(20);
+$('#muteBtn').onclick=()=>stop('Hemen susturuldu.',true);
+
+/* ---------- ekran karartma ---------- */
+const dim=$('#dim');let dimMove=null;
+$('#dimBtn').onclick=async()=>{dim.classList.add('on');try{await document.documentElement.requestFullscreen?.()}catch(e){}
+  dimMove=setInterval(()=>{const c=$('#dimC');c.style.top=(20+Math.random()*60)+'%';c.style.left=(20+Math.random()*60)+'%'},60000)};
+dim.onclick=()=>{dim.classList.remove('on');clearInterval(dimMove);try{if(document.fullscreenElement)document.exitFullscreen()}catch(e){}};
+
+/* ---------- halkalar ---------- */
+$('#eq').innerHTML=CH.map(c=>`<i style="background:${c.c}" title="${c.n}"></i>`).join('');const eqs=[...document.querySelectorAll('#eq i')];
+const rings=[...document.querySelectorAll('#rings circle')],buf=new Float32Array(1024);let lv=0;
+(function anim(){if(ctx&&A.an){A.an.getFloatTimeDomainData(buf);let s=0;for(const x of buf)s+=x*x;lv+=(Math.min(1,Math.sqrt(s/buf.length)*6)-lv)*.08}
+  rings.forEach((r,i)=>r.setAttribute('r',62+i*18+lv*(10+i*8)));
+  const nw=performance.now();eqs.forEach((b,i)=>{const k=CH[i].k,v=S.mix[k]/100;b.style.height=(playing&&v?4+40*v*(.5+.5*Math.abs(Math.sin(nw/(700+i*190)+i*1.7)))*(.7+lv*.6):4)+'px'});$('#glowC').setAttribute('opacity',.4+lv*.6);requestAnimationFrame(anim)})();
+
+const cn=$('#catName');cn.value=S.cat||'';const showCat=()=>{$('#logoT').textContent=S.cat?'Sakin Kedi · '+S.cat:'Sakin Kedi';$('#brandT').textContent=S.cat?S.cat+' için Sakin Kedi':'Sakin Kedi'};showCat();
+cn.oninput=()=>{S.cat=cn.value.trim();persist();showCat();paint()};
+const VIEWS=['istasyon','mikser','plan','dinleme','rapor'];
+function route(){let v=location.hash.slice(1);if(!VIEWS.includes(v))v='istasyon';
+  document.querySelectorAll('main section[data-v]').forEach(s=>s.classList.toggle('show',s.dataset.v===v));
+  document.querySelectorAll('.nav a').forEach(a=>{if(a.getAttribute('href')==='#'+v)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
+  window.scrollTo(0,0)}
+addEventListener('hashchange',route);route();
+renderPresets();renderMix();renderDurs();renderRoutine();renderReport();renderSched();renderFacts();renderProf();paint();
+if(window.NATIVE&&S.armed)setTimeout(()=>$('#armBtn').click(),300);
+}
+</script>
+</body>
+</html>

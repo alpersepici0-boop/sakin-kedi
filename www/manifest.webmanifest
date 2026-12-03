@@ -1,0 +1,17 @@
+{
+  "name": "Sakin Kedi İstasyonu",
+  "short_name": "Sakin Kedi",
+  "description": "Evde yalnız kalan kediler için biyoakustik sakinleştirme istasyonu",
+  "lang": "tr",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#150f1c",
+  "theme_color": "#150f1c",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
