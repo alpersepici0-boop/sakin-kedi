@@ -18,9 +18,15 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
+      - name: Uygulama klasörünü bul
+        run: |
+          F=$(find . -path ./.git -prune -o -name sw.js -print | head -1)
+          echo "Bulunan: $F"
+          echo "APPDIR=$(dirname "$F")" >> $GITHUB_ENV
+          ls -la "$(dirname "$F")"
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
-          path: www
+          path: ${{ env.APPDIR }}
       - id: deployment
         uses: actions/deploy-pages@v4
