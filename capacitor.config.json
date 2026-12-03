@@ -1,0 +1,10 @@
+{
+  "appId": "com.sakinkedi.app",
+  "appName": "Sakin Kedi",
+  "webDir": "www",
+  "backgroundColor": "#150f1c",
+  "android": {
+    "allowMixedContent": false,
+    "captureInput": true
+  }
+}

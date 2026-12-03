@@ -1,0 +1,22 @@
+{
+  "name": "sakin-kedi",
+  "version": "1.0.0",
+  "description": "Evde yalnız kalan kediler için sakinleştirme istasyonu (web + Android)",
+  "scripts": {
+    "serve": "npx --yes http-server www -p 8080 -c-1",
+    "sync": "npx cap sync android",
+    "open": "npx cap open android"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "dependencies": {
+    "@capacitor/android": "^8.6.3",
+    "@capacitor/core": "^8.6.3",
+    "@capawesome-team/capacitor-android-foreground-service": "^8.1.0"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^8.6.3"
+  },
+  "private": true
+}
